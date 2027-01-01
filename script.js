@@ -1,15 +1,14 @@
 /* ==========================================================================
-   Sitekaari — Progressive Enhancement Script (Steps 1–3)
-   1. Active nav dot via IntersectionObserver (#top, #about, #work, #notes).
+   Sitekaari — Progressive Enhancement Script (Steps 1–4)
+   1. Active nav dot via IntersectionObserver (#top, #about, #work, #notes, #contact).
    2. Smooth scroll-linked atmosphere: Dawn -> Daylight Blue -> Dusk -> Twilight
-      + auto light/dark theme inversion on body.is-twilight.
+      -> Dawn loop + auto light/dark theme inversion on body.is-twilight.
    3. Section-anchored Hero split-fan & dot exit (independent of total page height).
    4. Native <dialog> Project Detail Overlay with top-layer exit & light-dismiss
       fallbacks.
    5. Ambient fixed <canvas> particles (38 mobile / 54 desktop).
-   6. Scroll-linked Twilight Notes <canvas> particle morph (220 mobile / 300
-      desktop): Stage A scatter -> Stage B curving wireframe grid -> Stage C
-      scatter & reform into dot-matrix words: plan, craft, ship.
+   6. Scroll-linked Twilight Notes <canvas> particle morph (220 mobile / 260
+      desktop) with delta-time smoothing and organic dot-matrix words.
       Both canvas loops pause when hidden or under prefers-reduced-motion.
    ========================================================================== */
 
@@ -25,17 +24,19 @@
   const aboutLink = document.querySelector('.top-nav__link[data-section="about"]');
   const workLink = document.querySelector('.top-nav__link[data-section="work"]');
   const notesLink = document.querySelector('.top-nav__link[data-section="notes"]');
+  const contactLink = document.querySelector('.top-nav__link[data-section="contact"]');
 
   const heroSection = document.getElementById('top');
   const aboutSection = document.getElementById('about');
   const workSection = document.getElementById('work');
   const notesSection = document.getElementById('notes');
+  const contactSection = document.getElementById('contact');
   const notesScope = document.getElementById('notes-scope');
+  const notesStage = document.getElementById('notes-stage');
   const notesSpacer = document.getElementById('notes-spacer');
   const notesList = document.querySelector('.notes-list');
   const noteItems = Array.from(document.querySelectorAll('.notes-item[data-word]'));
   const notesLead = document.getElementById('notes-lead');
-  const navNote = document.getElementById('nav-note');
 
   const progressBar = document.getElementById('scroll-progress');
   const skyAbout = document.getElementById('sky-about');
@@ -49,7 +50,6 @@
   const sheetAccent = document.querySelector('.paper-sheet--accent');
 
   let activeLink = null;
-  let noteTimer = null;
   let lastDotX = 0;
   let lastViewportWidth = window.innerWidth;
   let activeWordIndex = -1;
@@ -102,29 +102,10 @@
     positionDot(activeLink, changed);
   }
 
-  function showUpcomingNotice(label) {
-    if (!navNote) return;
-    window.clearTimeout(noteTimer);
-    navNote.textContent = `${label} is planned for a later step.`;
-    navNote.hidden = false;
-    noteTimer = window.setTimeout(() => {
-      navNote.hidden = true;
-    }, 2400);
-  }
-
   navLinks.forEach((link) => {
-    const upcoming = link.dataset.upcoming;
-    if (upcoming) {
-      link.addEventListener('click', (event) => {
-        event.preventDefault();
-        setActiveLink(link);
-        showUpcomingNotice(upcoming);
-      });
-    } else {
-      link.addEventListener('click', () => {
-        setActiveLink(link);
-      });
-    }
+    link.addEventListener('click', () => {
+      setActiveLink(link);
+    });
   });
 
   const observedSections = [
@@ -132,6 +113,7 @@
     { el: aboutSection, link: aboutLink },
     { el: workSection, link: workLink },
     { el: notesSection, link: notesLink },
+    { el: contactSection, link: contactLink },
   ].filter((item) => item.el);
 
   if (observedSections.length > 0) {
@@ -200,21 +182,45 @@
     }
 
     // Track #notes bounds for dusk/twilight sky & nav polarity inversion
+    let contactExitingTwilight = false;
+    let notesStageFade = 1;
     if (notesSection) {
       const notesRect = notesSection.getBoundingClientRect();
-      const isTwilight = notesRect.top < vh * 0.42 && notesRect.bottom > vh * 0.15;
+      const contactRect = contactSection ? contactSection.getBoundingClientRect() : null;
+      const isTwilight = notesRect.top < vh * 0.42 && notesRect.bottom > vh * 0.42;
       document.body.classList.toggle('is-twilight', isTwilight);
 
       if (prefersMotion.matches) {
-        // Dusk fades in smoothly as #notes climbs up the viewport
-        const duskP = smoothstep(clamp01((vh * 0.92 - notesRect.top) / (vh * 0.72)));
-        // Deep twilight navy takes over as we enter the morph track
-        const twilightP = smoothstep(clamp01((vh * 0.28 - notesRect.top) / (vh * 0.68)));
-        if (skyDusk) skyDusk.style.opacity = duskP.toFixed(4);
-        if (skyTwilight) skyTwilight.style.opacity = twilightP.toFixed(4);
+        if (contactRect && contactRect.top < vh) {
+          // Loop cleanly: Twilight -> Dusk glow -> Dawn (zero blue flash)
+          contactExitingTwilight = true;
+          const contactRise = clamp01((vh - contactRect.top) / (vh * 0.85));
+          const twilightOut = smoothstep(clamp01(contactRise / 0.5));
+          const duskOut = smoothstep(clamp01((contactRise - 0.14) / 0.72));
+          // Fade the sticky dot-matrix stage & dark mask away cleanly before #contact arrives
+          notesStageFade = 1 - smoothstep(clamp01((vh - contactRect.top) / (vh * 0.46)));
+          if (skyAbout) skyAbout.style.opacity = '0';
+          if (skyTwilight) skyTwilight.style.opacity = (1 - twilightOut).toFixed(4);
+          if (skyDusk) skyDusk.style.opacity = (1 - duskOut).toFixed(4);
+        } else {
+          // Dusk fades in smoothly as #notes climbs up the viewport
+          const duskP = smoothstep(clamp01((vh * 0.92 - notesRect.top) / (vh * 0.72)));
+          // Deep twilight navy takes over as we enter the morph track
+          const twilightP = smoothstep(clamp01((vh * 0.28 - notesRect.top) / (vh * 0.68)));
+          if (skyDusk) skyDusk.style.opacity = duskP.toFixed(4);
+          if (skyTwilight) skyTwilight.style.opacity = twilightP.toFixed(4);
+        }
+        if (notesStage) {
+          notesStage.style.opacity = notesStageFade.toFixed(4);
+          notesStage.style.visibility = notesStageFade < 0.01 ? 'hidden' : '';
+        }
       } else {
         if (skyDusk) skyDusk.style.opacity = '0';
         if (skyTwilight) skyTwilight.style.opacity = isTwilight ? '1' : '0';
+        if (notesStage) {
+          notesStage.style.opacity = '';
+          notesStage.style.visibility = '';
+        }
       }
     }
 
@@ -223,8 +229,10 @@
       const heroH = Math.max(1, heroSection.offsetHeight);
       const hp = clamp01(sy / heroH);
 
-      const skyP = smoothstep(clamp01((hp - 0.08) / 0.7));
-      if (skyAbout) skyAbout.style.opacity = skyP.toFixed(4);
+      if (!contactExitingTwilight) {
+        const skyP = smoothstep(clamp01((hp - 0.08) / 0.7));
+        if (skyAbout) skyAbout.style.opacity = skyP.toFixed(4);
+      }
 
       const fan = (end) => clamp01(hp / end);
       const flOuter = fan(0.58);
@@ -274,11 +282,12 @@
       }
 
       // Highlight active word once the notes list scrolls into the lower half
-      const stageEl = document.getElementById('notes-stage');
       if (notesList && noteItems.length > 0) {
         const listRect = notesList.getBoundingClientRect();
-        const inList = listRect.top < vh * 0.92 && listRect.bottom > vh * 0.25;
-        if (stageEl) stageEl.classList.toggle('is-words-pinned', listRect.top < vh * 0.62);
+        const inList = listRect.top < vh * 0.92 && listRect.bottom > vh * 0.25 && !contactExitingTwilight;
+        if (notesStage) {
+          notesStage.classList.toggle('is-words-pinned', listRect.top < vh * 0.62 && !contactExitingTwilight);
+        }
 
         if (inList) {
           const focusY = vh * 0.72;
@@ -305,6 +314,7 @@
     if (aboutSection) aboutSection.classList.toggle('is-blended', active);
     if (workSection) workSection.classList.toggle('is-blended', active);
     if (notesSection) notesSection.classList.toggle('is-blended', active);
+    if (contactSection) contactSection.classList.toggle('is-blended', active);
   }
 
   let scrollTicking = false;
@@ -335,7 +345,7 @@
         'Built step by step without frameworks to practice readable typography, calm spacing, scroll-driven atmospheric shifts, and accessible progressive enhancement.',
       goal: 'Create a calm, fast practice studio site that reads effortlessly on narrow phones before scaling up.',
       stack: 'Plain HTML5, CSS3, vanilla JavaScript, Google Fonts (Fraunces + DM Sans)',
-      note: 'Currently in active development — Contact sheet is planned next.',
+      note: 'All four sections (About, Work, Notes, Contact) are now live; new demos will be added over time.',
     },
     {
       index: '02 / 04',
