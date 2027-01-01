@@ -35,7 +35,7 @@
       <a class="top-nav__brand" href="#top">Sitekaari</a>
       <ul class="top-nav__links" id="nav-links">
         <li><a class="top-nav__link" href="#about" data-section="about">About</a></li>
-        <li><a class="top-nav__link" href="#work" data-upcoming="Work">Work</a></li>
+        <li><a class="top-nav__link" href="#work" data-section="work">Work</a></li>
         <li><a class="top-nav__link" href="#notes" data-upcoming="Notes">Notes</a></li>
         <li><a class="top-nav__link" href="#contact" data-upcoming="Contact">Contact</a></li>
       </ul>
@@ -130,13 +130,148 @@
         <p class="about__copy">
           Every page here starts with plain HTML, CSS, and small pieces of JavaScript—keeping motion subtle, accessible, and strictly optional for anyone who prefers stillness.
         </p>
+      </div>
+    </section>
 
-        <p class="about__status">
-          This is Step 1 of the build. Work, Notes, and Contact will follow next.
+    <!-- WORK (#work) -->
+    <section class="work" id="work" aria-labelledby="work-heading">
+      <div class="work__inner">
+        <p class="eyebrow">
+          <svg class="motif motif--work" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+            <path d="M8 1.5 L14.5 8 L8 14.5 L1.5 8 Z" fill="none" stroke="currentColor" stroke-width="1.25"/>
+            <line x1="8" y1="0" x2="8" y2="3.2" stroke="currentColor" stroke-width="1"/>
+            <line x1="8" y1="12.8" x2="8" y2="16" stroke="currentColor" stroke-width="1"/>
+            <circle class="motif__ring" cx="8" cy="8" r="2.1" fill="none" stroke="#d95a38" stroke-width="1"/>
+            <circle class="motif__core" cx="8" cy="8" r="2.1" fill="#d95a38"/>
+          </svg>
+          <span>Work</span>
         </p>
+
+        <h2 class="work__heading" id="work-heading">
+          Selected builds &amp; upcoming demos.
+        </h2>
+
+        <p class="work__intro">
+          Practice builds exploring clear layout, readable typography, and calm mobile-first craft.
+        </p>
+
+        <div class="work-grid">
+          <article class="work-card work-card--paper" data-project-index="0">
+            <div class="work-card__top">
+              <span class="work-card__index">01</span>
+              <span class="status-pill status-pill--active">In progress</span>
+            </div>
+            <h3 class="work-card__title">Sitekaari</h3>
+            <p class="work-card__desc">
+              This studio site: scroll-driven atmosphere, plain HTML/CSS/JS, mobile-first craft.
+            </p>
+            <button type="button" class="work-card__action" data-project="0">
+              <span>Read details</span>
+              <span aria-hidden="true">&rarr;</span>
+            </button>
+          </article>
+
+          <article class="work-card work-card--grid" data-project-index="1">
+            <div class="work-card__top">
+              <span class="work-card__index">02</span>
+              <span class="status-pill">Coming soon</span>
+            </div>
+            <h3 class="work-card__title">Local Restaurant Demo</h3>
+            <p class="work-card__desc">
+              Planned showcase site: menu clarity, hours, and mobile table-booking flow.
+            </p>
+            <button type="button" class="work-card__action" data-project="1">
+              <span>Read details</span>
+              <span aria-hidden="true">&rarr;</span>
+            </button>
+          </article>
+
+          <article class="work-card work-card--bright" data-project-index="2">
+            <div class="work-card__top">
+              <span class="work-card__index">03</span>
+              <span class="status-pill">Coming soon</span>
+            </div>
+            <h3 class="work-card__title">Neighborhood Clinic Demo</h3>
+            <p class="work-card__desc">
+              Planned showcase site: calm layout, services, and appointment info.
+            </p>
+            <button type="button" class="work-card__action" data-project="2">
+              <span>Read details</span>
+              <span aria-hidden="true">&rarr;</span>
+            </button>
+          </article>
+
+          <article class="work-card work-card--accent" data-project-index="3">
+            <div class="work-card__top">
+              <span class="work-card__index">04</span>
+              <span class="status-pill status-pill--on-accent">Coming soon</span>
+            </div>
+            <h3 class="work-card__title">Independent Shop Demo</h3>
+            <p class="work-card__desc">
+              Planned showcase site: simple product showcase built for fast phone browsing.
+            </p>
+            <button type="button" class="work-card__action" data-project="3">
+              <span>Read details</span>
+              <span aria-hidden="true">&rarr;</span>
+            </button>
+          </article>
+        </div>
       </div>
     </section>
   </main>
+
+  <!-- Native Modal Project Detail Overlay -->
+  <dialog class="project-dialog" id="project-dialog" closedby="any" aria-labelledby="project-dialog-title">
+    <div class="project-dialog__surface">
+      <div class="project-dialog__bar">
+        <button type="button" class="dialog-nav-btn" id="dialog-close" autofocus>
+          <span aria-hidden="true">&larr;</span>
+          <span>Back to work</span>
+        </button>
+        <button type="button" class="dialog-nav-btn" id="dialog-next">
+          <span>Next project</span>
+          <span aria-hidden="true">&rarr;</span>
+        </button>
+      </div>
+
+      <div class="project-dialog__body">
+        <p class="project-dialog__counter" id="dialog-counter">01 / 04</p>
+
+        <div class="project-dialog__header">
+          <svg class="motif" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+            <path d="M8 1.5 L14.5 8 L8 14.5 L1.5 8 Z" fill="none" stroke="currentColor" stroke-width="1.25"/>
+            <line x1="8" y1="0" x2="8" y2="3.2" stroke="currentColor" stroke-width="1"/>
+            <line x1="8" y1="12.8" x2="8" y2="16" stroke="currentColor" stroke-width="1"/>
+            <circle class="motif__ring" cx="8" cy="8" r="2.1" fill="none" stroke="#d95a38" stroke-width="1"/>
+            <circle class="motif__core" cx="8" cy="8" r="2.1" fill="#d95a38"/>
+          </svg>
+          <span class="status-pill" id="dialog-status">In progress</span>
+        </div>
+
+        <h1 class="project-dialog__title" id="project-dialog-title">Sitekaari</h1>
+
+        <p class="project-dialog__summary" id="dialog-summary"></p>
+        <p class="project-dialog__detail" id="dialog-detail"></p>
+
+        <dl class="project-dialog__meta">
+          <div class="meta-row">
+            <dt>Goal</dt>
+            <dd id="dialog-goal"></dd>
+          </div>
+          <div class="meta-row">
+            <dt>Stack</dt>
+            <dd id="dialog-stack"></dd>
+          </div>
+          <div class="meta-row">
+            <dt>Status</dt>
+            <dd id="dialog-meta-status"></dd>
+          </div>
+        </dl>
+
+        <p class="project-dialog__note" id="dialog-note"></p>
+      </div>
+    </div>
+  </dialog>
 
   <!-- Quiet status notice when tapping upcoming nav links -->
   <div class="nav-note" id="nav-note" role="status" aria-live="polite" aria-atomic="true" hidden></div>

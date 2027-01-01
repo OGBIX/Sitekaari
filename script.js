@@ -1,10 +1,12 @@
 /* ==========================================================================
-   Sitekaari — Step 1 Progressive Enhancement Script
-   1. Active vermilion nav dot stabilized by observing both #top and #about
-      with IntersectionObserver (no window.innerHeight scroll-ratio checks).
+   Sitekaari — Step 2 Progressive Enhancement Script
+   1. Active vermilion nav dot stabilized via IntersectionObserver across
+      #top, #about, and #work (zero window.innerHeight scroll-ratio checks).
    2. Transparent -> frosted glass top nav on scroll.
-   3. Scroll-driven CSS fallback (strictly separated from load-animated nodes).
-   4. Fixed full-screen <canvas> ambient floating particles (38 mobile / 54
+   3. Scroll-driven CSS fallback matched to the 3-section scroll height.
+   4. Native <dialog> Project Detail Overlay with smooth top-layer exit
+      fallback, light-dismiss fallback, and keyboard/focus safety.
+   5. Fixed full-screen <canvas> ambient floating particles (38 mobile / 54
       desktop), paused under reduced motion or hidden tab.
    ========================================================================== */
 
@@ -18,8 +20,10 @@
   const navDot = document.getElementById('nav-dot');
   const navLinks = Array.from(document.querySelectorAll('.top-nav__link'));
   const aboutLink = document.querySelector('.top-nav__link[data-section="about"]');
+  const workLink = document.querySelector('.top-nav__link[data-section="work"]');
   const heroSection = document.getElementById('top');
   const aboutSection = document.getElementById('about');
+  const workSection = document.getElementById('work');
   const navNote = document.getElementById('nav-note');
 
   const progressBar = document.getElementById('scroll-progress');
@@ -37,7 +41,7 @@
   let lastViewportWidth = window.innerWidth;
 
   // --------------------------------------------------------------------------
-  // 1. Active Nav Dot (IntersectionObserver across both #top and #about)
+  // 1. Active Nav Dot (IntersectionObserver across #top, #about, and #work)
   // --------------------------------------------------------------------------
   function positionDot(link, bounce = false) {
     if (!navDot || !topNav) return;
@@ -96,11 +100,10 @@
     }
   });
 
-  // Observe both #top and #about so URL-bar height changes on Android never
-  // cause dot flicker from window.innerHeight * ratio checks.
   const observedSections = [
     { el: heroSection, link: null },
     { el: aboutSection, link: aboutLink },
+    { el: workSection, link: workLink },
   ].filter((item) => item.el);
 
   if (observedSections.length > 0) {
@@ -142,7 +145,6 @@
   window.addEventListener(
     'resize',
     () => {
-      // Only reposition dot when width actually changes (ignores mobile URL-bar height shifts)
       if (window.innerWidth !== lastViewportWidth && activeLink) {
         positionDot(activeLink, false);
       }
@@ -151,7 +153,7 @@
   );
 
   // --------------------------------------------------------------------------
-  // 2. Frosted Nav + Scroll-Driven CSS Fallback
+  // 2. Frosted Nav + Scroll-Driven CSS Fallback (3-section ranges)
   // --------------------------------------------------------------------------
   function updateHeaderSurface() {
     if (!topNav) return;
@@ -169,16 +171,16 @@
     }
 
     if (prefersMotion.matches) {
-      const skyP = Math.min(1, Math.max(0, (p - 0.1) / 0.6));
+      const skyP = Math.min(1, Math.max(0, (p - 0.06) / 0.28));
       if (skyAbout) skyAbout.style.opacity = String(skyP);
 
       const fan = (range) => Math.min(1, Math.max(0, p / range));
-      const flOuter = fan(0.42);
-      const flInner = fan(0.4);
-      const frInner = fan(0.4);
-      const frOuter = fan(0.42);
-      const dotP = fan(0.48);
-      const cueP = fan(0.22);
+      const flOuter = fan(0.26);
+      const flInner = fan(0.24);
+      const frInner = fan(0.24);
+      const frOuter = fan(0.26);
+      const dotP = fan(0.26);
+      const cueP = fan(0.12);
 
       if (heroDots) {
         heroDots.style.transform = `translate3d(${-14 * dotP}px, ${-42 * dotP}px, 0) scale(${1 - 0.14 * dotP})`;
@@ -200,7 +202,6 @@
         sheetAccent.style.transform = `translate3d(${44 * frOuter}%, ${14 * frOuter}%, 0) rotate(${7.5 + 10.5 * frOuter}deg)`;
         sheetAccent.style.opacity = String(1 - frOuter);
       }
-      // Animates outer .scroll-cue-wrap, never the inner load-animated .scroll-cue
       if (scrollCueWrap) {
         scrollCueWrap.style.opacity = String(1 - cueP);
         scrollCueWrap.style.transform = `translate3d(0, ${10 * cueP}px, 0)`;
@@ -208,8 +209,9 @@
     }
   }
 
-  if (!supportsScrollTimeline && prefersMotion.matches && aboutSection) {
-    aboutSection.classList.add('is-blended');
+  if (!supportsScrollTimeline && prefersMotion.matches) {
+    if (aboutSection) aboutSection.classList.add('is-blended');
+    if (workSection) workSection.classList.add('is-blended');
   }
 
   function onScroll() {
@@ -231,7 +233,181 @@
   }
 
   // --------------------------------------------------------------------------
-  // 3. Lightweight Ambient Particle Canvas (paused under reduced-motion)
+  // 3. Project Detail Overlay (Native <dialog> modal)
+  // --------------------------------------------------------------------------
+  const PROJECTS = [
+    {
+      index: '01 / 04',
+      title: 'Sitekaari',
+      status: 'In progress',
+      active: true,
+      summary: 'This studio site: scroll-driven atmosphere, plain HTML/CSS/JS, mobile-first craft.',
+      detail:
+        'Built step by step without frameworks to practice readable typography, calm spacing, scroll-driven atmospheric shifts, and accessible progressive enhancement.',
+      goal: 'Create a calm, fast practice studio site that reads effortlessly on narrow phones before scaling up.',
+      stack: 'Plain HTML5, CSS3, vanilla JavaScript, Google Fonts (Fraunces + DM Sans)',
+      note: 'Currently in active development — Notes and Contact sheets are planned next.',
+    },
+    {
+      index: '02 / 04',
+      title: 'Local Restaurant Demo',
+      status: 'Coming soon',
+      active: false,
+      summary: 'Planned showcase site: menu clarity, hours, and mobile table-booking flow.',
+      detail:
+        'An upcoming practice demo designed around the essentials diners actually look up on a phone—menu scanning, opening times, location details, and a clear booking path.',
+      goal: 'Explore scannable menu hierarchy and quick thumb-friendly actions without cluttered popups.',
+      stack: 'Planned: plain HTML, CSS, minimal JavaScript',
+      note: 'Practice concept only — no live URL or real restaurant client attached.',
+    },
+    {
+      index: '03 / 04',
+      title: 'Neighborhood Clinic Demo',
+      status: 'Coming soon',
+      active: false,
+      summary: 'Planned showcase site: calm layout, services, and appointment info.',
+      detail:
+        'An upcoming practice concept focused on reassuring clarity: clear service summaries, plain-language visiting info, and high-contrast contact details for anxious or busy visitors.',
+      goal: 'Practice trustworthy editorial pacing, generous line height, and accessible contrast.',
+      stack: 'Planned: plain HTML, CSS, minimal JavaScript',
+      note: 'Practice concept only — no live URL or real clinic client attached.',
+    },
+    {
+      index: '04 / 04',
+      title: 'Independent Shop Demo',
+      status: 'Coming soon',
+      active: false,
+      summary: 'Planned showcase site: simple product showcase built for fast phone browsing.',
+      detail:
+        'An upcoming practice demo exploring a lightweight catalog layout for small makers—clean product framing, honest descriptions, and crisp mobile browsing without heavy storefront bloat.',
+      goal: 'Balance warm visual character with fast-loading, uncomplicated navigation.',
+      stack: 'Planned: plain HTML, CSS, minimal JavaScript',
+      note: 'Practice concept only — no live URL or real shop client attached.',
+    },
+  ];
+
+  const dialog = document.getElementById('project-dialog');
+  const dialogCloseBtn = document.getElementById('dialog-close');
+  const dialogNextBtn = document.getElementById('dialog-next');
+  const dialogCounter = document.getElementById('dialog-counter');
+  const dialogStatus = document.getElementById('dialog-status');
+  const dialogTitle = document.getElementById('project-dialog-title');
+  const dialogSummary = document.getElementById('dialog-summary');
+  const dialogDetail = document.getElementById('dialog-detail');
+  const dialogGoal = document.getElementById('dialog-goal');
+  const dialogStack = document.getElementById('dialog-stack');
+  const dialogMetaStatus = document.getElementById('dialog-meta-status');
+  const dialogNote = document.getElementById('dialog-note');
+  const projectButtons = document.querySelectorAll('.work-card__action[data-project]');
+
+  let currentProjectIndex = 0;
+  let supportsDisplayTransition;
+
+  function canTransitionDisplay() {
+    if (supportsDisplayTransition !== undefined) return supportsDisplayTransition;
+    if (!window.CSS?.supports?.('transition-behavior', 'allow-discrete') || !document.body) {
+      return false;
+    }
+    const probe = document.createElement('div');
+    probe.style.cssText = 'transition: display 1s allow-discrete !important; display: block;';
+    document.body.appendChild(probe);
+    getComputedStyle(probe).display;
+    probe.style.display = 'none';
+    supportsDisplayTransition = getComputedStyle(probe).display === 'block';
+    probe.remove();
+    return supportsDisplayTransition;
+  }
+
+  function supportsTopLayerExit() {
+    return window.CSS?.supports?.('overlay', 'auto') && canTransitionDisplay();
+  }
+
+  function renderProject(idx) {
+    const project = PROJECTS[idx];
+    if (!project || !dialog) return;
+    currentProjectIndex = idx;
+    dialogCounter.textContent = project.index;
+    dialogTitle.textContent = project.title;
+    dialogStatus.textContent = project.status;
+    dialogStatus.classList.toggle('status-pill--active', project.active);
+    dialogSummary.textContent = project.summary;
+    dialogDetail.textContent = project.detail;
+    dialogGoal.textContent = project.goal;
+    dialogStack.textContent = project.stack;
+    dialogMetaStatus.textContent = project.status;
+    dialogNote.textContent = project.note;
+    dialog.scrollTop = 0;
+  }
+
+  async function closeProjectDialog() {
+    if (!dialog || !dialog.open) return;
+    if (!supportsTopLayerExit()) {
+      dialog.setAttribute('data-closing', '');
+      const animations = dialog.getAnimations({ subtree: true });
+      if (animations.length > 0) {
+        await Promise.race([
+          Promise.allSettled(animations.map((a) => a.finished)),
+          new Promise((r) => window.setTimeout(r, 400)),
+        ]);
+      }
+      if (!dialog.hasAttribute('data-closing')) return;
+      dialog.removeAttribute('data-closing');
+    }
+    dialog.close();
+  }
+
+  if (dialog) {
+    projectButtons.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const idx = Number.parseInt(btn.dataset.project, 10);
+        if (Number.isNaN(idx) || !PROJECTS[idx]) return;
+        renderProject(idx);
+        dialog.removeAttribute('data-closing');
+        dialog.showModal();
+      });
+    });
+
+    if (dialogCloseBtn) {
+      dialogCloseBtn.addEventListener('click', () => {
+        closeProjectDialog();
+      });
+    }
+
+    if (dialogNextBtn) {
+      dialogNextBtn.addEventListener('click', () => {
+        renderProject((currentProjectIndex + 1) % PROJECTS.length);
+      });
+    }
+
+    // Route Esc / cancel through animated exit fallback when needed
+    dialog.addEventListener('cancel', (event) => {
+      event.preventDefault();
+      closeProjectDialog();
+    });
+
+    // Clear returnValue on close so stale values never linger
+    dialog.addEventListener('close', () => {
+      dialog.returnValue = '';
+    });
+
+    // Light-dismiss fallback for browsers without <dialog closedby="any">
+    if (!('closedBy' in HTMLDialogElement.prototype)) {
+      const outside = (e) => {
+        const r = dialog.getBoundingClientRect();
+        return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+      };
+      let pressedOutside = false;
+      dialog.addEventListener('pointerdown', (e) => {
+        pressedOutside = outside(e);
+      });
+      dialog.addEventListener('pointerup', (e) => {
+        if (pressedOutside && outside(e)) closeProjectDialog();
+      });
+    }
+  }
+
+  // --------------------------------------------------------------------------
+  // 4. Lightweight Ambient Particle Canvas (paused under reduced-motion)
   // --------------------------------------------------------------------------
   const canvas = document.getElementById('ambient-particles');
   if (!canvas || !canvas.getContext) return;
