@@ -1,11 +1,11 @@
 /* ==========================================================================
    Sitekaari — Step 1 Progressive Enhancement Script
-   1. Fixed full-screen <canvas> ambient floating particles with subtle
-      scroll parallax (38 on mobile / 54 on desktop, paused under reduced
-      motion or hidden tab).
-   2. Active vermilion nav dot with spring-overshoot bounce.
-   3. Transparent -> frosted glass top nav on scroll.
-   4. Split-fan & sky fallback for browsers without native CSS scroll timelines.
+   1. Active vermilion nav dot stabilized by observing both #top and #about
+      with IntersectionObserver (no window.innerHeight scroll-ratio checks).
+   2. Transparent -> frosted glass top nav on scroll.
+   3. Scroll-driven CSS fallback (strictly separated from load-animated nodes).
+   4. Fixed full-screen <canvas> ambient floating particles (38 mobile / 54
+      desktop), paused under reduced motion or hidden tab.
    ========================================================================== */
 
 (() => {
@@ -18,24 +18,26 @@
   const navDot = document.getElementById('nav-dot');
   const navLinks = Array.from(document.querySelectorAll('.top-nav__link'));
   const aboutLink = document.querySelector('.top-nav__link[data-section="about"]');
+  const heroSection = document.getElementById('top');
   const aboutSection = document.getElementById('about');
   const navNote = document.getElementById('nav-note');
 
   const progressBar = document.getElementById('scroll-progress');
   const skyAbout = document.getElementById('sky-about');
   const heroDots = document.getElementById('hero-dots');
+  const scrollCueWrap = document.getElementById('scroll-cue-wrap');
   const sheetGrid = document.querySelector('.paper-sheet--grid');
   const sheetCream = document.querySelector('.paper-sheet--cream');
   const sheetFolio = document.querySelector('.paper-sheet--folio');
   const sheetAccent = document.querySelector('.paper-sheet--accent');
-  const scrollCue = document.querySelector('.scroll-cue');
 
   let activeLink = null;
   let noteTimer = null;
   let lastDotX = 0;
+  let lastViewportWidth = window.innerWidth;
 
   // --------------------------------------------------------------------------
-  // 1. Active Nav Dot (spring-overshoot glide + pop)
+  // 1. Active Nav Dot (IntersectionObserver across both #top and #about)
   // --------------------------------------------------------------------------
   function positionDot(link, bounce = false) {
     if (!navDot || !topNav) return;
@@ -94,26 +96,56 @@
     }
   });
 
-  if (aboutSection && aboutLink) {
-    const observer = new IntersectionObserver(
+  // Observe both #top and #about so URL-bar height changes on Android never
+  // cause dot flicker from window.innerHeight * ratio checks.
+  const observedSections = [
+    { el: heroSection, link: null },
+    { el: aboutSection, link: aboutLink },
+  ].filter((item) => item.el);
+
+  if (observedSections.length > 0) {
+    const sectionRatios = new Map();
+    const sectionById = new Map();
+    observedSections.forEach(({ el, link }) => {
+      sectionRatios.set(el.id, 0);
+      sectionById.set(el.id, link);
+    });
+
+    const sectionObserver = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {
-          if (entry.isIntersecting) {
-            setActiveLink(aboutLink);
-          } else if (window.scrollY < window.innerHeight * 0.45) {
-            setActiveLink(null);
+          sectionRatios.set(entry.target.id, entry.intersectionRatio);
+        }
+
+        let bestId = null;
+        let bestRatio = -1;
+        for (const [id, ratio] of sectionRatios) {
+          if (ratio > bestRatio) {
+            bestRatio = ratio;
+            bestId = id;
           }
         }
+
+        if (bestId !== null && bestRatio > 0) {
+          setActiveLink(sectionById.get(bestId));
+        }
       },
-      { threshold: 0.35 }
+      {
+        rootMargin: '-20% 0px -20% 0px',
+        threshold: [0, 0.25, 0.5, 0.75, 1],
+      }
     );
-    observer.observe(aboutSection);
+
+    observedSections.forEach(({ el }) => sectionObserver.observe(el));
   }
 
   window.addEventListener(
     'resize',
     () => {
-      if (activeLink) positionDot(activeLink, false);
+      // Only reposition dot when width actually changes (ignores mobile URL-bar height shifts)
+      if (window.innerWidth !== lastViewportWidth && activeLink) {
+        positionDot(activeLink, false);
+      }
     },
     { passive: true }
   );
@@ -168,9 +200,10 @@
         sheetAccent.style.transform = `translate3d(${44 * frOuter}%, ${14 * frOuter}%, 0) rotate(${7.5 + 10.5 * frOuter}deg)`;
         sheetAccent.style.opacity = String(1 - frOuter);
       }
-      if (scrollCue) {
-        scrollCue.style.opacity = String(1 - cueP);
-        scrollCue.style.transform = `translate3d(0, ${10 * cueP}px, 0)`;
+      // Animates outer .scroll-cue-wrap, never the inner load-animated .scroll-cue
+      if (scrollCueWrap) {
+        scrollCueWrap.style.opacity = String(1 - cueP);
+        scrollCueWrap.style.transform = `translate3d(0, ${10 * cueP}px, 0)`;
       }
     }
   }
@@ -219,13 +252,12 @@
   function createParticles() {
     const count = width < 720 ? 38 : 54;
     particles = Array.from({ length: count }, (_, i) => {
-      // Deterministic-feeling spread mixed with gentle randomness
       const depth = 0.2 + Math.random() * 0.45;
       return {
         x: Math.random() * width,
         y: Math.random() * height,
         r: 1.3 + depth * 3.1,
-        vy: 5 + depth * 11, // px/sec upward
+        vy: 5 + depth * 11,
         swayAmp: 6 + Math.random() * 14,
         swaySpeed: 0.35 + Math.random() * 0.5,
         phase: Math.random() * Math.PI * 2,
@@ -240,6 +272,7 @@
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     width = window.innerWidth;
     height = window.innerHeight;
+    lastViewportWidth = width;
     canvas.width = Math.round(width * dpr);
     canvas.height = Math.round(height * dpr);
     canvas.style.width = `${width}px`;
@@ -248,7 +281,6 @@
     if (particles.length === 0) {
       createParticles();
     } else {
-      // Keep existing particles inside the new bounds smoothly
       const target = width < 720 ? 38 : 54;
       if (Math.abs(particles.length - target) > 8) {
         createParticles();
@@ -280,8 +312,7 @@
       }
 
       const drawX = p.x + Math.sin(p.phase) * p.swayAmp;
-      // Subtle vertical scroll parallax wrapped smoothly within viewport height
-      let drawY = ((p.y - scrollOffset * p.depth * 0.45) % wrapH + wrapH) % wrapH - pad;
+      const drawY = ((p.y - scrollOffset * p.depth * 0.45) % wrapH + wrapH) % wrapH - pad;
 
       ctx.beginPath();
       ctx.fillStyle = `rgba(${p.color}, ${p.alpha.toFixed(3)})`;
@@ -310,7 +341,7 @@
     } else if (rafId !== null) {
       window.cancelAnimationFrame(rafId);
       rafId = null;
-      drawFrame(0); // leave a soft static frame (no ongoing loop)
+      drawFrame(0);
     }
   }
 

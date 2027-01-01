@@ -74,11 +74,13 @@
           An independent practice web studio focused on clear structure, calm typography, and mobile-first pages.
         </p>
 
-        <!-- Scroll cue placed cleanly in open space above the specimen cards -->
-        <a class="scroll-cue" href="#about" aria-label="Scroll to About section">
-          <span class="scroll-cue__line" aria-hidden="true"></span>
-          <span class="scroll-cue__label">Scroll</span>
-        </a>
+        <!-- Wrapper separates scroll exit from load entrance to prevent jumps -->
+        <div class="scroll-cue-wrap" id="scroll-cue-wrap">
+          <a class="scroll-cue" href="#about" aria-label="Scroll to About section">
+            <span class="scroll-cue__line" aria-hidden="true"></span>
+            <span class="scroll-cue__label">Scroll</span>
+          </a>
+        </div>
       </div>
 
       <!-- Layered, slightly tilted tactile paper/vermilion specimen cards -->
