@@ -18,10 +18,12 @@
 <body>
   <a class="skip-link" href="#about">Skip to about</a>
 
-  <!-- Fixed atmospheric sky stage: dawn -> daylight blue + ambient particles + paper grain -->
+  <!-- Fixed atmospheric sky stage: dawn -> daylight blue -> dusk -> twilight + particles + grain -->
   <div class="sky-stage" aria-hidden="true">
     <div class="sky sky--hero"></div>
     <div class="sky sky--about" id="sky-about"></div>
+    <div class="sky sky--dusk" id="sky-dusk"></div>
+    <div class="sky sky--twilight" id="sky-twilight"></div>
     <canvas class="ambient-particles" id="ambient-particles"></canvas>
     <div class="paper-grain"></div>
   </div>
@@ -36,7 +38,7 @@
       <ul class="top-nav__links" id="nav-links">
         <li><a class="top-nav__link" href="#about" data-section="about">About</a></li>
         <li><a class="top-nav__link" href="#work" data-section="work">Work</a></li>
-        <li><a class="top-nav__link" href="#notes" data-upcoming="Notes">Notes</a></li>
+        <li><a class="top-nav__link" href="#notes" data-section="notes">Notes</a></li>
         <li><a class="top-nav__link" href="#contact" data-upcoming="Contact">Contact</a></li>
       </ul>
       <span class="top-nav__dot" id="nav-dot" aria-hidden="true"></span>
@@ -218,6 +220,52 @@
         </div>
       </div>
     </section>
+
+    <!-- NOTES (#notes): Twilight sky + scroll-linked particle morph -->
+    <section class="notes" id="notes" aria-labelledby="notes-heading">
+      <h2 class="sr-only" id="notes-heading">Notes: plan, craft, ship</h2>
+
+      <div class="notes__track" id="notes-track">
+        <div class="notes__stage">
+          <canvas class="notes-canvas" id="notes-canvas" aria-hidden="true"></canvas>
+
+          <div class="notes__lead-wrap" id="notes-lead">
+            <p class="eyebrow eyebrow--twilight">
+              <svg class="motif motif--notes" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+                <path d="M8 1.5 L14.5 8 L8 14.5 L1.5 8 Z" fill="none" stroke="currentColor" stroke-width="1.25"/>
+                <line x1="8" y1="0" x2="8" y2="3.2" stroke="currentColor" stroke-width="1"/>
+                <line x1="8" y1="12.8" x2="8" y2="16" stroke="currentColor" stroke-width="1"/>
+                <circle class="motif__ring" cx="8" cy="8" r="2.1" fill="none" stroke="#f6f2ea" stroke-width="1"/>
+                <circle class="motif__core" cx="8" cy="8" r="2.1" fill="#f6f2ea"/>
+              </svg>
+              <span>Notes</span>
+            </p>
+            <p class="notes__statement">
+              Good websites aren&rsquo;t rushed. They&rsquo;re shaped piece by piece.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <div class="notes__list-wrap">
+        <div class="notes__inner">
+          <ol class="notes-list">
+            <li class="notes-item">
+              <span class="notes-item__term">Plan</span>
+              <p class="notes-item__desc">Clear hierarchy and real content before any decoration.</p>
+            </li>
+            <li class="notes-item">
+              <span class="notes-item__term">Craft</span>
+              <p class="notes-item__desc">Plain HTML, CSS, and JavaScript tuned for smooth phone reading.</p>
+            </li>
+            <li class="notes-item">
+              <span class="notes-item__term">Ship</span>
+              <p class="notes-item__desc">Small, honest builds tested on real mobile screens.</p>
+            </li>
+          </ol>
+        </div>
+      </div>
+    </section>
   </main>
 
   <!-- Native Modal Project Detail Overlay -->
@@ -248,7 +296,7 @@
           <span class="status-pill" id="dialog-status">In progress</span>
         </div>
 
-        <h1 class="project-dialog__title" id="project-dialog-title">Sitekaari</h1>
+        <h2 class="project-dialog__title" id="project-dialog-title">Sitekaari</h2>
 
         <p class="project-dialog__summary" id="dialog-summary"></p>
         <p class="project-dialog__detail" id="dialog-detail"></p>

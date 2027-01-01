@@ -1,8 +1,9 @@
 /* ==========================================================================
-   Sitekaari — Step 1 Stylesheet (Lean & Extensible)
-   Palette, typography, layout, and hero dot motion are locked in.
-   All animations are compositor-only (transform + opacity) and opt-in via
-   prefers-reduced-motion: no-preference.
+   Sitekaari — Practice Web Studio Stylesheet (Steps 1–3)
+   Dawn -> Daylight Blue -> Dusk Plum/Coral -> Deep Twilight Navy.
+   Sections: Hero (#top), About (#about), Work (#work) + native <dialog>,
+   and Twilight Notes (#notes) with scroll-linked canvas particle morphing.
+   Fraunces + DM Sans, compositor-only motion, prefers-reduced-motion safe.
    ========================================================================== */
 
 :root {
@@ -12,13 +13,16 @@
   --paper-grid: #e9e4db;
   --ink: #181820;
   --ink-soft: #3a3a46;
+  --ink-cream-soft: #d9d4c9;
   --accent: #d95a38;
   --accent-card: #b84426; /* deeper vermilion for >= 5:1 contrast with cream text */
   --accent-text: #a53c20;
 
-  /* Skies */
+  /* Atmospheric Skies */
   --sky-hero: linear-gradient(180deg, #aebbe8 0%, #cfd2ee 38%, #f1dccf 74%, #f8cbab 100%);
   --sky-about: linear-gradient(180deg, #9ec0ec 0%, #dce9f8 100%);
+  --sky-dusk: linear-gradient(180deg, #4c4374 0%, #9e677a 52%, #d99379 100%);
+  --sky-twilight: linear-gradient(180deg, #181c38 0%, #2c2344 100%);
 
   /* Typography */
   --font-display: "Fraunces", Georgia, "Times New Roman", serif;
@@ -52,13 +56,25 @@ html {
 
 body {
   margin: 0;
-  background: #dce9f8;
+  background: #181c38;
   font-size: var(--fs-body);
   line-height: 1.62;
   overflow-x: clip;
 }
 
 a { color: inherit; }
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
 
 .skip-link {
   position: fixed;
@@ -76,7 +92,7 @@ a { color: inherit; }
 }
 .skip-link:focus { top: 0.75rem; }
 
-/* Fixed Sky Stage, Particle Canvas & Paper Grain */
+/* Fixed Sky Stage, Ambient Particle Canvas & Paper Grain */
 .sky-stage {
   position: fixed;
   inset: 0;
@@ -94,6 +110,8 @@ a { color: inherit; }
 
 .sky--hero { background: var(--sky-hero); }
 .sky--about { background: var(--sky-about); opacity: 0; }
+.sky--dusk { background: var(--sky-dusk); opacity: 0; }
+.sky--twilight { background: var(--sky-twilight); opacity: 0; }
 
 .ambient-particles {
   width: 100%;
@@ -116,6 +134,11 @@ a { color: inherit; }
   transform-origin: left center;
   transform: scaleX(0);
   pointer-events: none;
+  transition: background-color 320ms ease;
+}
+
+body.is-twilight .scroll-progress {
+  background: var(--paper);
 }
 
 /* Fixed Single-Row Top Navigation */
@@ -124,9 +147,10 @@ a { color: inherit; }
   inset: 0 0 auto;
   z-index: 100;
   height: var(--nav-h);
+  color: var(--ink);
   background: transparent;
   border-bottom: 1px solid transparent;
-  transition: background-color 240ms ease, border-color 240ms ease;
+  transition: background-color 280ms ease, border-color 280ms ease, color 280ms ease;
 }
 
 .top-nav.is-scrolled {
@@ -134,6 +158,16 @@ a { color: inherit; }
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
   border-bottom-color: rgba(24, 24, 32, 0.12);
+}
+
+/* Auto theme inversion in Twilight (#notes) */
+body.is-twilight .top-nav {
+  color: var(--paper);
+}
+
+body.is-twilight .top-nav.is-scrolled {
+  background: rgba(24, 28, 56, 0.56);
+  border-bottom-color: rgba(246, 242, 234, 0.14);
 }
 
 .top-nav__inner {
@@ -194,6 +228,11 @@ a { color: inherit; }
   border-radius: 2px;
 }
 
+body.is-twilight .top-nav__brand:focus-visible,
+body.is-twilight .top-nav__link:focus-visible {
+  outline-color: var(--paper);
+}
+
 .top-nav__dot {
   position: absolute;
   bottom: 8px;
@@ -205,15 +244,21 @@ a { color: inherit; }
   pointer-events: none;
   opacity: 0;
   transform: translate3d(0, 0, 0) scale(0);
+  transition: background-color 280ms ease;
 }
 .top-nav__dot.is-visible { opacity: 1; }
+
+body.is-twilight .top-nav__dot {
+  background: var(--paper);
+}
 
 /* Shared Heading & Motif Styles */
 .hero__title,
 .about__heading,
 .work__heading,
 .work-card__title,
-.project-dialog__title {
+.project-dialog__title,
+.notes__statement {
   font-family: var(--font-display);
   font-weight: 400;
   font-variation-settings: "SOFT" 80, "WONK" 0;
@@ -232,6 +277,10 @@ a { color: inherit; }
   color: var(--ink-soft);
 }
 
+.eyebrow--twilight {
+  color: var(--paper);
+}
+
 .motif {
   display: block;
   flex-shrink: 0;
@@ -245,12 +294,13 @@ a { color: inherit; }
 }
 .motif__ring { opacity: 0; }
 
-/* Floating Hero Dot Cluster (scroll runs on .hero-dots; float runs on children) */
+/* Floating Hero Dot Cluster */
 .hero-dots {
   position: absolute;
   inset: 0;
   z-index: 2;
   pointer-events: none;
+  will-change: transform, opacity;
 }
 
 .hero-dot {
@@ -264,30 +314,32 @@ a { color: inherit; }
 .hero-dot--3 { width: 6px; height: 6px; top: clamp(50%, 54svh, 58%); right: clamp(13%, 17vw, 24%); background: var(--ink); opacity: 0.75; --dx: -7px; --dy: 8px; --dur: 5.9s; --delay: -2.4s; }
 .hero-dot--4 { width: 4.5px; height: 4.5px; top: clamp(57%, 60svh, 63%); right: clamp(25%, 28vw, 35%); background: var(--accent); opacity: 0.88; --dx: 5px; --dy: -9px; --dur: 7.2s; --delay: -0.8s; }
 
-/* Main & Hero (#top) */
+/* Main & Shared Container */
 main {
   position: relative;
   z-index: 2;
   overflow-x: clip;
 }
 
-.hero {
-  position: relative;
-  min-height: 100svh;
-  display: flex;
-  flex-direction: column;
-  padding: calc(var(--nav-h) + clamp(2.5rem, 9vh, 5.75rem)) var(--gutter) calc(var(--cards-h) + 1.15rem);
-}
-
 .hero__content,
 .about__inner,
-.work__inner {
+.work__inner,
+.notes__inner {
   position: relative;
   z-index: 3;
   width: 100%;
   max-width: var(--content-max);
   margin-inline: auto;
   text-align: left;
+}
+
+/* Hero (#top) */
+.hero {
+  position: relative;
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+  padding: calc(var(--nav-h) + clamp(2.5rem, 9vh, 5.75rem)) var(--gutter) calc(var(--cards-h) + 1.15rem);
 }
 
 .hero__content {
@@ -324,6 +376,7 @@ main {
 /* Scroll Cue (wrapper owns scroll exit; inner owns load entrance) */
 .scroll-cue-wrap {
   margin-top: clamp(1.75rem, 5svh, 3rem);
+  will-change: transform, opacity;
 }
 
 .scroll-cue {
@@ -350,7 +403,7 @@ main {
   padding-bottom: 1px;
 }
 
-/* Specimen Cards (.paper-layers owns load rise; sheets own scroll fan) */
+/* Specimen Cards */
 .paper-layers {
   position: absolute;
   inset: auto 0 0;
@@ -368,7 +421,7 @@ main {
 }
 
 .paper-sheet--grid {
-  --r0: -6deg; --fan-x: -44%; --fan-y: 14%; --fan-r: -16deg; --fan-end: 26%;
+  --r0: -6deg;
   width: clamp(13rem, 54vw, 23rem);
   height: clamp(9.5rem, 25svh, 15.5rem);
   left: clamp(-2rem, -4vw, -1rem);
@@ -391,7 +444,7 @@ main {
 }
 
 .paper-sheet--cream {
-  --r0: 2.8deg; --fan-x: -28%; --fan-y: 18%; --fan-r: -6deg; --fan-end: 24%;
+  --r0: 2.8deg;
   width: clamp(11.5rem, 48vw, 20.5rem);
   height: clamp(8.5rem, 21svh, 13.5rem);
   left: clamp(20%, 22vw, 30%);
@@ -412,7 +465,7 @@ main {
 }
 
 .paper-sheet--accent {
-  --r0: 7.5deg; --fan-x: 44%; --fan-y: 14%; --fan-r: 18deg; --fan-end: 26%;
+  --r0: 7.5deg;
   width: clamp(9.5rem, 42vw, 18rem);
   height: clamp(8.5rem, 23svh, 14.5rem);
   right: clamp(-2.2rem, -5vw, -1rem);
@@ -429,7 +482,7 @@ main {
 }
 
 .paper-sheet--folio {
-  --r0: -2.5deg; --fan-x: 28%; --fan-y: 18%; --fan-r: 6deg; --fan-end: 24%;
+  --r0: -2.5deg;
   width: clamp(8.75rem, 38vw, 13.5rem);
   height: clamp(5.5rem, 13.5svh, 8rem);
   left: clamp(34%, 40vw, 46%);
@@ -462,12 +515,18 @@ main {
   scroll-margin-top: 0;
 }
 
-.about::before {
+.about::before,
+.work::before {
   content: "";
   position: absolute;
   inset: 0;
   background: var(--sky-about);
   z-index: -1;
+}
+
+.about.is-blended::before,
+.work.is-blended::before {
+  opacity: 0;
 }
 
 .about__heading {
@@ -489,16 +548,8 @@ main {
 .work {
   position: relative;
   min-height: 100svh;
-  padding: calc(var(--nav-h) + clamp(3rem, 9vh, 5rem)) var(--gutter) clamp(4.5rem, 12vh, 7rem);
+  padding: calc(var(--nav-h) + clamp(3rem, 9vh, 5rem)) var(--gutter) clamp(5rem, 13vh, 7.5rem);
   scroll-margin-top: 0;
-}
-
-.work::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: var(--sky-about);
-  z-index: -1;
 }
 
 .work__heading {
@@ -516,7 +567,6 @@ main {
   line-height: 1.6;
 }
 
-/* 1-column staggered stack on phones (<560px); 2-column grid at >=560px */
 .work-grid {
   display: grid;
   grid-template-columns: 1fr;
@@ -553,9 +603,27 @@ main {
   color: var(--paper-bright);
 }
 
-.work-card:has(.work-card__action:focus-visible) {
+/* Focus ring fallback on button alongside :has() on card */
+.work-card__action:focus-visible {
   outline: 2px solid var(--accent-text);
   outline-offset: 4px;
+  border-radius: 2px;
+}
+.work-card--accent .work-card__action:focus-visible {
+  outline-color: var(--paper-bright);
+}
+
+@supports selector(:has(*)) {
+  .work-card:has(.work-card__action:focus-visible) {
+    outline: 2px solid var(--accent-text);
+    outline-offset: 4px;
+  }
+  .work-card--accent:has(.work-card__action:focus-visible) {
+    outline-color: var(--paper-bright);
+  }
+  .work-card:has(.work-card__action:focus-visible) .work-card__action:focus-visible {
+    outline: none;
+  }
 }
 
 .work-card__top {
@@ -588,13 +656,11 @@ main {
   background: rgba(246, 242, 234, 0.72);
   white-space: nowrap;
 }
-
 .status-pill--active {
   border-color: var(--accent-text);
   color: var(--accent-text);
   background: rgba(217, 90, 56, 0.1);
 }
-
 .status-pill--on-accent {
   border-color: rgba(252, 250, 245, 0.68);
   color: var(--paper-bright);
@@ -610,7 +676,6 @@ main {
 
 .work-card__desc {
   margin: 0 0 1.4rem;
-  font-size: var(--fs-body);
   line-height: 1.56;
   color: var(--ink-soft);
 }
@@ -629,7 +694,6 @@ main {
   border: 0;
   color: inherit;
   font: inherit;
-  font-size: 1rem;
   font-weight: 500;
   text-decoration: underline;
   text-underline-offset: 4px;
@@ -641,7 +705,142 @@ main {
   position: absolute;
   inset: 0;
 }
-.work-card__action:focus-visible { outline: none; }
+
+/* ==========================================================================
+   Notes Section (#notes) — Twilight Sky & Scroll-Linked Particle Morph
+   ========================================================================== */
+
+.notes {
+  position: relative;
+  color: var(--paper);
+  scroll-margin-top: 0;
+}
+
+/* Fallback static twilight background for no-JS / reduced-motion */
+.notes::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--sky-twilight);
+  z-index: -1;
+}
+
+.notes.is-blended::before {
+  opacity: 0;
+}
+
+.notes__track {
+  position: relative;
+  min-height: 240svh;
+}
+
+.notes__stage {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  padding: calc(var(--nav-h) + clamp(2.25rem, 8vh, 4.5rem)) var(--gutter) 2rem;
+  overflow: hidden;
+}
+
+.notes-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  pointer-events: none;
+}
+
+.notes__lead-wrap {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  max-width: var(--content-max);
+  margin-inline: auto;
+  text-align: left;
+  /* Subtle dark veil ensures crisp >= 7:1 contrast during mid-dusk entry */
+  text-shadow: 0 2px 18px rgba(24, 28, 56, 0.36);
+  will-change: transform, opacity;
+}
+
+.notes__statement {
+  margin: 0;
+  max-width: 22ch;
+  font-size: clamp(1.75rem, 7vw, 2.75rem);
+  line-height: 1.12;
+  letter-spacing: -0.022em;
+  color: var(--paper);
+  text-wrap: balance;
+}
+
+/* Concise honest studio notes beneath the morph stage */
+.notes__list-wrap {
+  position: relative;
+  z-index: 2;
+  padding: clamp(2rem, 6vh, 4rem) var(--gutter) clamp(5rem, 14vh, 7.5rem);
+}
+
+.notes-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid rgba(246, 242, 234, 0.2);
+}
+
+.notes-item {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.35rem;
+  padding-block: clamp(1.25rem, 3.5vw, 1.65rem);
+  border-bottom: 1px solid rgba(246, 242, 234, 0.16);
+}
+
+.notes-item__term {
+  font-size: 0.8125rem;
+  font-weight: 500;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--paper);
+}
+
+.notes-item__desc {
+  margin: 0;
+  max-width: 48ch;
+  font-size: clamp(1rem, 0.96rem + 0.3vw, 1.15rem);
+  line-height: 1.6;
+  color: var(--ink-cream-soft);
+}
+
+/* Reduced motion: skip tall scroll track and show crisp static dot words */
+@media (prefers-reduced-motion: reduce) {
+  .notes__track {
+    min-height: auto;
+  }
+
+  .notes__stage {
+    position: relative;
+    height: auto;
+    min-height: auto;
+    padding-bottom: 1.5rem;
+    gap: 1.75rem;
+  }
+
+  .notes-canvas {
+    position: relative;
+    width: 100%;
+    max-width: 46rem;
+    height: 280px;
+  }
+
+  .notes__lead-wrap {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}
 
 /* Native Modal Project Detail Overlay */
 .project-dialog {
@@ -662,9 +861,7 @@ main {
   transition-behavior: allow-discrete;
 }
 
-.project-dialog:modal {
-  overscroll-behavior: contain;
-}
+.project-dialog:modal { overscroll-behavior: contain; }
 
 .project-dialog::backdrop {
   overflow: hidden;
@@ -676,21 +873,12 @@ main {
   transition-behavior: allow-discrete;
 }
 
-.project-dialog[open]:where(:not([data-closing])) {
-  opacity: 1;
-}
-
-.project-dialog[open]:where(:not([data-closing]))::backdrop {
-  background: rgba(24, 24, 32, 0.34);
-}
+.project-dialog[open]:where(:not([data-closing])) { opacity: 1; }
+.project-dialog[open]:where(:not([data-closing]))::backdrop { background: rgba(24, 24, 32, 0.34); }
 
 @starting-style {
-  .project-dialog[open]:where(:not([data-closing])) {
-    opacity: 0;
-  }
-  .project-dialog[open]:where(:not([data-closing]))::backdrop {
-    background: rgba(24, 24, 32, 0);
-  }
+  .project-dialog[open]:where(:not([data-closing])) { opacity: 0; }
+  .project-dialog[open]:where(:not([data-closing]))::backdrop { background: rgba(24, 24, 32, 0); }
 }
 
 .project-dialog__surface {
@@ -732,7 +920,6 @@ main {
   cursor: pointer;
   white-space: nowrap;
 }
-
 .dialog-nav-btn:hover { color: var(--accent-text); }
 .dialog-nav-btn:focus-visible {
   outline: 2px solid var(--accent-text);
@@ -740,10 +927,7 @@ main {
   border-radius: 2px;
 }
 
-.project-dialog__body {
-  max-width: 36rem;
-}
-
+.project-dialog__body { max-width: 36rem; }
 .project-dialog__counter {
   margin: 0 0 0.85rem;
   font-size: 0.8125rem;
@@ -751,14 +935,12 @@ main {
   letter-spacing: 0.14em;
   color: var(--ink-soft);
 }
-
 .project-dialog__header {
   display: flex;
   align-items: center;
   gap: 0.75rem;
   margin-bottom: 0.85rem;
 }
-
 .project-dialog__title {
   margin: 0 0 1.25rem;
   font-size: clamp(2.1rem, 8.5vw, 3.25rem);
@@ -766,27 +948,21 @@ main {
   letter-spacing: -0.025em;
   text-wrap: balance;
 }
-
 .project-dialog__summary {
   margin: 0 0 1rem;
   font-size: var(--fs-lead);
   font-weight: 500;
   line-height: 1.44;
-  color: var(--ink);
 }
-
 .project-dialog__detail {
   margin: 0 0 2rem;
-  font-size: var(--fs-body);
   line-height: 1.65;
   color: var(--ink-soft);
 }
-
 .project-dialog__meta {
   margin: 0 0 1.75rem;
   border-top: 1px solid rgba(24, 24, 32, 0.18);
 }
-
 .meta-row {
   display: grid;
   grid-template-columns: 5.5rem 1fr;
@@ -795,7 +971,6 @@ main {
   border-bottom: 1px solid rgba(24, 24, 32, 0.14);
   align-items: baseline;
 }
-
 .meta-row dt {
   font-size: 0.75rem;
   font-weight: 500;
@@ -803,14 +978,7 @@ main {
   text-transform: uppercase;
   color: var(--ink-soft);
 }
-
-.meta-row dd {
-  margin: 0;
-  font-size: var(--fs-body);
-  line-height: 1.5;
-  color: var(--ink);
-}
-
+.meta-row dd { margin: 0; line-height: 1.5; }
 .project-dialog__note {
   margin: 0;
   font-size: 0.95rem;
@@ -819,7 +987,7 @@ main {
   color: var(--ink-soft);
 }
 
-/* Live-region notice for upcoming nav items */
+/* Toast notice for upcoming nav items */
 .nav-note {
   position: fixed;
   left: 50%;
@@ -839,16 +1007,18 @@ main {
 }
 .nav-note[hidden] { display: none; }
 
-/* Responsive Grids & Dialog Sheet */
+/* Responsive Breakpoints */
 @media (min-width: 560px) {
   .work-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 1.75rem 1.5rem;
-    align-items: stretch;
   }
+  .work-card:nth-child(even) { margin-top: 1rem; }
 
-  .work-card:nth-child(even) {
-    margin-top: 1rem;
+  .notes-item {
+    grid-template-columns: 7rem 1fr;
+    gap: 1rem;
+    align-items: baseline;
   }
 }
 
@@ -862,7 +1032,6 @@ main {
     border: 1px solid rgba(24, 24, 32, 0.14);
     box-shadow: 0 24px 64px rgba(24, 24, 32, 0.22);
   }
-
   .project-dialog__surface {
     min-height: auto;
     padding: 1.5rem 2.25rem 2.5rem;
@@ -871,37 +1040,30 @@ main {
 
 @media (min-width: 720px) {
   .hero { padding-top: calc(var(--nav-h) + clamp(3.5rem, 11vh, 6.5rem)); }
-  .hero__content, .about__inner, .work__inner { max-width: 48rem; }
+  .hero__content, .about__inner, .work__inner, .notes__inner, .notes__lead-wrap { max-width: 48rem; }
   .paper-sheet--grid { left: 6%; }
   .paper-sheet--cream { left: 26%; }
   .paper-sheet--folio { left: 46%; }
   .paper-sheet--accent { right: 5%; }
 }
 
-/* Reduced motion: shorten dialog fade only, no spatial transform */
 @media (prefers-reduced-motion: reduce) {
   .project-dialog,
-  .project-dialog::backdrop {
-    transition-duration: 0.12s;
-  }
+  .project-dialog::backdrop { transition-duration: 0.12s; }
 }
 
 /* ==========================================================================
    Motion — Opt-in only (prefers-reduced-motion: no-preference)
-   Load animations and scroll-driven timelines live on separate elements.
+   Load motion and scroll motion always live on separate elements.
    ========================================================================== */
 
 @media (prefers-reduced-motion: no-preference) {
   html { scroll-behavior: smooth; }
 
-  .about.is-blended::before,
-  .work.is-blended::before { opacity: 0; }
-
   .top-nav__dot {
-    transition: transform 460ms var(--ease-spring-dot), opacity 180ms ease;
+    transition: transform 460ms var(--ease-spring-dot), opacity 180ms ease, background-color 280ms ease;
   }
 
-  /* Tactile spring lift on Work cards */
   .work-card {
     transition: transform 420ms var(--ease-spring-card), box-shadow 260ms ease;
   }
@@ -915,20 +1077,12 @@ main {
     transition-duration: 120ms;
   }
 
-  /* Dialog smooth transform entrance/exit */
-  .project-dialog {
-    transform: translate3d(0, 22px, 0) scale(0.985);
-  }
-  .project-dialog[open]:where(:not([data-closing])) {
-    transform: translate3d(0, 0, 0) scale(1);
-  }
+  .project-dialog { transform: translate3d(0, 22px, 0) scale(0.985); }
+  .project-dialog[open]:where(:not([data-closing])) { transform: translate3d(0, 0, 0) scale(1); }
   @starting-style {
-    .project-dialog[open]:where(:not([data-closing])) {
-      transform: translate3d(0, 22px, 0) scale(0.985);
-    }
+    .project-dialog[open]:where(:not([data-closing])) { transform: translate3d(0, 22px, 0) scale(0.985); }
   }
 
-  /* Load / Idle keyframes */
   @keyframes title-curtain {
     from { transform: translate3d(0, 108%, 0); }
     to { transform: translate3d(0, 0, 0); }
@@ -976,56 +1130,16 @@ main {
   .scroll-cue__line { animation: cue-drip 2.4s var(--ease-editorial) infinite; }
   .top-nav__dot.is-bouncing { animation: nav-dot-bounce 420ms var(--ease-spring-dot); }
 
-  /* Scroll-driven animations (strictly separate elements from load motion) */
   @supports ((animation-timeline: scroll()) and (animation-range: 0% 100%)) {
-    .about::before,
-    .work::before { opacity: 0; }
-
     @keyframes progress-fill {
       from { transform: scaleX(0); }
       to { transform: scaleX(1); }
-    }
-    @keyframes sky-to-about {
-      from { opacity: 0; }
-      to { opacity: 1; }
-    }
-    @keyframes dots-gather-exit {
-      from { transform: translate3d(0, 0, 0) scale(1); opacity: 1; }
-      to { transform: translate3d(-14px, -42px, 0) scale(0.86); opacity: 0; }
-    }
-    @keyframes sheet-fan {
-      from { transform: translate3d(0, 0, 0) rotate(var(--r0)); opacity: 1; }
-      to { transform: translate3d(var(--fan-x), var(--fan-y), 0) rotate(var(--fan-r)); opacity: 0; }
-    }
-    @keyframes cue-exit {
-      from { opacity: 1; transform: translate3d(0, 0, 0); }
-      to { opacity: 0; transform: translate3d(0, 10px, 0); }
     }
 
     .scroll-progress {
       animation: progress-fill auto linear both;
       animation-timeline: scroll(root);
       animation-range: 0% 100%;
-    }
-    .sky--about {
-      animation: sky-to-about auto linear both;
-      animation-timeline: scroll(root);
-      animation-range: 6% 34%;
-    }
-    .hero-dots {
-      animation: dots-gather-exit auto linear both;
-      animation-timeline: scroll(root);
-      animation-range: 0% 26%;
-    }
-    .paper-sheet {
-      animation: sheet-fan auto linear both;
-      animation-timeline: scroll(root);
-      animation-range: 0% var(--fan-end);
-    }
-    .scroll-cue-wrap {
-      animation: cue-exit auto linear both;
-      animation-timeline: scroll(root);
-      animation-range: 0% 12%;
     }
   }
 
@@ -1036,11 +1150,11 @@ main {
     }
 
     .motif--about,
-    .motif--work {
+    .motif--work,
+    .motif--notes {
       animation: motif-turn auto linear both;
       animation-timeline: view(block);
       animation-range: entry 0% cover 45%;
     }
   }
 }
-
