@@ -30,7 +30,10 @@
   const aboutSection = document.getElementById('about');
   const workSection = document.getElementById('work');
   const notesSection = document.getElementById('notes');
-  const notesTrack = document.getElementById('notes-track');
+  const notesScope = document.getElementById('notes-scope');
+  const notesSpacer = document.getElementById('notes-spacer');
+  const notesList = document.querySelector('.notes-list');
+  const noteItems = Array.from(document.querySelectorAll('.notes-item[data-word]'));
   const notesLead = document.getElementById('notes-lead');
   const navNote = document.getElementById('nav-note');
 
@@ -49,6 +52,16 @@
   let noteTimer = null;
   let lastDotX = 0;
   let lastViewportWidth = window.innerWidth;
+  let activeWordIndex = -1;
+
+  function setActiveWord(idx) {
+    if (activeWordIndex === idx) return;
+    activeWordIndex = idx;
+    noteItems.forEach((item, i) => {
+      item.classList.toggle('is-active', idx !== -1 && i === idx);
+      item.classList.toggle('is-dimmed', idx !== -1 && i !== idx);
+    });
+  }
 
   const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
   const lerp = (a, b, t) => a + (b - a) * t;
@@ -247,17 +260,42 @@
       }
     }
 
-    // Update #notes morph stage progress (0 = dusk entry, 1 = deep twilight words)
-    if (notesTrack && prefersMotion.matches) {
-      const tr = notesTrack.getBoundingClientRect();
-      const travel = Math.max(1, tr.height - vh);
-      notesMorphProgress = clamp01(-tr.top / travel);
+    // Update #notes morph stage progress & active note word (plan / craft / ship)
+    if (notesScope && notesSpacer && prefersMotion.matches) {
+      const sr = notesScope.getBoundingClientRect();
+      const travel = Math.max(1, notesSpacer.offsetHeight - vh);
+      notesMorphProgress = clamp01(-sr.top / travel);
 
       // Fade Stage A editorial quote cleanly out as wireframe grid settles in
       if (notesLead) {
-        const leadFade = smoothstep(clamp01((notesMorphProgress - 0.14) / 0.2));
+        const leadFade = smoothstep(clamp01((notesMorphProgress - 0.16) / 0.22));
         notesLead.style.opacity = (1 - leadFade).toFixed(4);
         notesLead.style.transform = `translate3d(0, ${-18 * leadFade}px, 0)`;
+      }
+
+      // Highlight active word once the notes list scrolls into the lower half
+      const stageEl = document.getElementById('notes-stage');
+      if (notesList && noteItems.length > 0) {
+        const listRect = notesList.getBoundingClientRect();
+        const inList = listRect.top < vh * 0.92 && listRect.bottom > vh * 0.25;
+        if (stageEl) stageEl.classList.toggle('is-words-pinned', listRect.top < vh * 0.62);
+
+        if (inList) {
+          const focusY = vh * 0.72;
+          let bestIdx = 0;
+          let bestDist = Infinity;
+          noteItems.forEach((item, idx) => {
+            const r = item.getBoundingClientRect();
+            const dist = Math.abs((r.top + r.bottom) * 0.5 - focusY);
+            if (dist < bestDist) {
+              bestDist = dist;
+              bestIdx = idx;
+            }
+          });
+          setActiveWord(bestIdx);
+        } else {
+          setActiveWord(-1);
+        }
       }
     }
   }
@@ -541,96 +579,129 @@
 
   // --------------------------------------------------------------------------
   // 5. Twilight Notes Scroll-Linked Particle Morph Canvas
-  //    Stage A: scatter outward from center
-  //    Stage B: curving responsive wireframe grid of dots
-  //    Stage C: scatter briefly -> dot-matrix words: plan, craft, ship
+  //    Stages A & B: ~220 cream particles (scatter -> curving wireframe grid)
+  //    Stage C: crisp uniform dot-matrix words (plan / craft / ship) sampled
+  //    from bold 700 DM Sans with NO stride subsampling, plus active word glow
+  //    and 1.10x center-scale synced to the lower-half notes list.
   // --------------------------------------------------------------------------
   const notesCanvas = document.getElementById('notes-canvas');
   const notesCtx = notesCanvas?.getContext?.('2d', { alpha: true });
 
+  const NOTE_WORDS = ['plan', 'craft', 'ship'];
   let nW = 0;
   let nH = 0;
   let morphDots = [];
+  let wordGroups = [[], [], []]; // dots tagged by wordIndex (0, 1, 2)
+  let wordCenters = [
+    { x: 0, y: 0 },
+    { x: 0, y: 0 },
+    { x: 0, y: 0 },
+  ];
+  let wordVisual = [
+    { alpha: 1, scale: 1 },
+    { alpha: 1, scale: 1 },
+    { alpha: 1, scale: 1 },
+  ];
   let notesInView = false;
   let notesRaf = null;
 
-  // Deterministic pseudo-random helper for consistent scatter geometry
   function seeded(seed) {
     const x = Math.sin(seed * 127.1 + 311.7) * 43758.5453123;
     return x - Math.floor(x);
   }
 
-  // Sample crisp dot coordinates for "plan", "craft", "ship" from an offscreen canvas
-  function sampleWordDots(targetCount, boxW, boxH) {
-    const words = ['plan', 'craft', 'ship'];
+  // Draw a word with slightly wider letter spacing (works with or without ctx.letterSpacing)
+  function drawSpacedWord(octx, text, cx, cy, tracking) {
+    if ('letterSpacing' in octx) {
+      octx.letterSpacing = `${tracking}px`;
+      octx.textAlign = 'center';
+      octx.fillText(text, cx, cy);
+      return;
+    }
+    const chars = Array.from(text);
+    const widths = chars.map((ch) => octx.measureText(ch).width);
+    const totalW = widths.reduce((sum, w) => sum + w, 0) + tracking * Math.max(0, chars.length - 1);
+    let cursor = cx - totalW * 0.5;
+    octx.textAlign = 'left';
+    chars.forEach((ch, i) => {
+      octx.fillText(ch, cursor, cy);
+      cursor += widths[i] + tracking;
+    });
+  }
+
+  // Sample a strictly uniform dot-matrix grid for each word (NO stride subsampling)
+  function sampleWordMatrices() {
+    const isMobile = nW < 640;
+    const isReduced = !prefersMotion.matches;
+    const step = isMobile ? 4 : 5;
+    const dotR = isMobile ? 1.15 : 1.3;
+
+    // Fit all 3 words cleanly in the upper half (below 54px nav, above lower-half notes)
+    const boxW = Math.min(nW - 28, 560);
+    const topSafe = isReduced ? 12 : 66;
+    const boxH = isReduced
+      ? Math.max(220, nH - 24)
+      : Math.min(Math.max(220, nH * 0.4), 320);
+
+    const fontSize = Math.round(Math.min(boxH * 0.28, boxW * 0.22, isMobile ? 70 : 84));
+    const lineGap = Math.round(fontSize * 1.18);
+    const tracking = Math.round(fontSize * 0.08);
+    const startY = topSafe + (boxH - lineGap * 2) * 0.5;
+
     const off = document.createElement('canvas');
     const octx = off.getContext('2d', { willReadFrequently: true });
-    off.width = Math.max(120, Math.round(boxW));
-    off.height = Math.max(120, Math.round(boxH));
+    off.width = Math.max(120, Math.round(nW));
+    off.height = Math.max(120, Math.round(topSafe + boxH + 24));
 
-    const fontSize = Math.round(Math.min(off.height * 0.24, off.width * 0.23, 98));
-    octx.clearRect(0, 0, off.width, off.height);
     octx.fillStyle = '#ffffff';
-    octx.textAlign = 'center';
     octx.textBaseline = 'middle';
-    octx.font = `500 ${fontSize}px "DM Sans", -apple-system, BlinkMacSystemFont, sans-serif`;
+    octx.font = `700 ${fontSize}px "DM Sans", -apple-system, BlinkMacSystemFont, sans-serif`;
 
-    const lineGap = fontSize * 1.18;
-    const startY = off.height * 0.5 - lineGap;
-    words.forEach((word, i) => {
-      octx.fillText(word, off.width * 0.5, startY + i * lineGap);
-    });
+    const groups = [[], [], []];
+    const centers = [];
 
-    const data = octx.getImageData(0, 0, off.width, off.height).data;
-    const step = off.width < 460 ? 5 : 6;
-    const candidates = [];
+    NOTE_WORDS.forEach((word, wIdx) => {
+      const cy = startY + wIdx * lineGap;
+      const cx = off.width * 0.5;
+      centers.push({ x: cx, y: cy });
 
-    for (let y = 0; y < off.height; y += step) {
-      for (let x = 0; x < off.width; x += step) {
-        if (data[(y * off.width + x) * 4 + 3] > 128) {
-          candidates.push({ x, y });
+      octx.clearRect(0, 0, off.width, off.height);
+      drawSpacedWord(octx, word, cx, cy, tracking);
+
+      const bandTop = Math.max(0, Math.floor((cy - fontSize * 0.65) / step) * step);
+      const bandBottom = Math.min(off.height - 1, Math.ceil((cy + fontSize * 0.65) / step) * step);
+      const data = octx.getImageData(0, 0, off.width, off.height).data;
+
+      for (let y = bandTop; y <= bandBottom; y += step) {
+        for (let x = 0; x < off.width; x += step) {
+          if (data[(y * off.width + x) * 4 + 3] > 110) {
+            groups[wIdx].push({
+              x,
+              y,
+              wordIndex: wIdx,
+              r: dotR,
+            });
+          }
         }
       }
-    }
+    });
 
-    // Evenly subsample down to exact targetCount for crisp, balanced words
-    const sampled = [];
-    if (candidates.length === 0) {
-      for (let i = 0; i < targetCount; i += 1) {
-        sampled.push({ x: off.width * 0.5, y: off.height * 0.5 });
-      }
-      return sampled;
-    }
-
-    if (candidates.length <= targetCount) {
-      for (let i = 0; i < targetCount; i += 1) {
-        sampled.push(candidates[i % candidates.length]);
-      }
-      return sampled;
-    }
-
-    const stride = candidates.length / targetCount;
-    for (let i = 0; i < targetCount; i += 1) {
-      sampled.push(candidates[Math.floor(i * stride)]);
-    }
-    return sampled;
+    wordGroups = groups;
+    wordCenters = centers;
   }
 
   function buildMorphTargets() {
     if (!notesCanvas) return;
-    const isReduced = !prefersMotion.matches;
-    const count = nW < 640 ? 228 : 300; // crisp 180-240 budget on phones
+    const isMobile = nW < 640;
+    const count = isMobile ? 220 : 260;
 
+    // 1. Sample crisp uniform dot-matrix words for Stage C
+    sampleWordMatrices();
+
+    // 2. Build ~220 lightweight particles for Stage A (scatter) & Stage B (grid)
     const cx = nW * 0.5;
-    const cy = isReduced ? nH * 0.5 : nH * 0.53;
-    const boxW = Math.min(nW - 36, 560);
-    const boxH = isReduced ? nH * 0.92 : Math.min(nH * 0.58, 380);
-    const wordPts = sampleWordDots(count, boxW, boxH);
-    const wordOffsetX = cx - boxW * 0.5;
-    const wordOffsetY = cy - boxH * 0.5;
-
-    // Responsive curving wireframe grid geometry (Stage B)
-    const cols = nW < 640 ? 12 : 15;
+    const cy = nH * 0.5;
+    const cols = isMobile ? 11 : 13;
     const rows = Math.ceil(count / cols);
     const gridW = Math.min(nW - 44, 520);
     const gridH = Math.min(nH * 0.42, 260);
@@ -644,32 +715,21 @@
       const v = rows > 1 ? row / (rows - 1) : 0.5;
       const arch = Math.sin(u * Math.PI) * -22 + Math.sin(v * Math.PI) * 10;
 
-      // Radial scatter vectors for Stage A & Stage C transition burst
       const angleA = seeded(i + 1) * Math.PI * 2;
       const distA = (0.14 + seeded(i + 51) * 0.36) * Math.min(nW, nH);
       const angleB = seeded(i + 131) * Math.PI * 2;
-      const distB = (0.2 + seeded(i + 191) * 0.34) * Math.min(nW, nH);
-
-      const wx = wordOffsetX + wordPts[i].x;
-      const wy = wordOffsetY + wordPts[i].y;
+      const distB = (0.22 + seeded(i + 191) * 0.34) * Math.min(nW, nH);
 
       return {
-        // Current rendered position
-        x: isReduced ? wx : cx + Math.cos(angleA) * distA * 0.4,
-        y: isReduced ? wy : cy + Math.sin(angleA) * distA * 0.4,
-        // Stage A: outward scatter from center
+        x: cx + Math.cos(angleA) * distA * 0.4,
+        y: cy + Math.sin(angleA) * distA * 0.4,
         ax: cx + Math.cos(angleA) * distA,
         ay: cy + Math.sin(angleA) * distA,
-        // Stage B: gently curving wireframe grid
         gx: gridX0 + u * gridW,
         gy: gridY0 + v * gridH + arch,
-        // Brief scatter burst between Stage B and Stage C
         bx: cx + Math.cos(angleB) * distB,
         by: cy + Math.sin(angleB) * distB,
-        // Stage C: dot-matrix words (plan, craft, ship)
-        wx,
-        wy,
-        r: nW < 640 ? 1.7 + seeded(i + 9) * 0.7 : 2.0 + seeded(i + 9) * 0.8,
+        r: isMobile ? 1.7 + seeded(i + 9) * 0.65 : 2.0 + seeded(i + 9) * 0.75,
         twinkle: seeded(i + 29) * Math.PI * 2,
       };
     });
@@ -690,82 +750,108 @@
   }
 
   function drawNotesFrame(instant, timeSec) {
-    if (!notesCtx || morphDots.length === 0) return;
+    if (!notesCtx) return;
     notesCtx.clearRect(0, 0, nW, nH);
 
     const isReduced = !prefersMotion.matches;
     const m = isReduced ? 1 : notesMorphProgress;
+    const lerpRate = instant ? 1 : 0.16;
 
-    // Subtle hairline connectors during Stage B wireframe grid
-    if (!isReduced && m > 0.24 && m < 0.72) {
-      const gridAlpha = Math.sin(clamp01((m - 0.24) / 0.48) * Math.PI) * 0.14;
-      const cols = nW < 640 ? 12 : 15;
-      notesCtx.strokeStyle = `rgba(246, 242, 234, ${gridAlpha.toFixed(3)})`;
-      notesCtx.lineWidth = 1;
+    // Stages A & B: ~220 morphing cream particles (scatter -> wireframe grid -> fade out)
+    if (!isReduced && m < 0.9 && morphDots.length > 0) {
+      const morphFade = m > 0.68 ? 1 - smoothstep(clamp01((m - 0.68) / 0.2)) : 1;
+
+      if (m > 0.24 && m < 0.74) {
+        const gridAlpha = Math.sin(clamp01((m - 0.24) / 0.5) * Math.PI) * 0.14 * morphFade;
+        const cols = nW < 640 ? 11 : 13;
+        notesCtx.strokeStyle = `rgba(246, 242, 234, ${gridAlpha.toFixed(3)})`;
+        notesCtx.lineWidth = 1;
+        notesCtx.beginPath();
+        for (let i = 0; i < morphDots.length; i += 1) {
+          const d = morphDots[i];
+          if ((i % cols) < cols - 1 && i + 1 < morphDots.length) {
+            notesCtx.moveTo(d.x, d.y);
+            notesCtx.lineTo(morphDots[i + 1].x, morphDots[i + 1].y);
+          }
+        }
+        notesCtx.stroke();
+      }
+
       notesCtx.beginPath();
       for (let i = 0; i < morphDots.length; i += 1) {
         const d = morphDots[i];
-        if ((i % cols) < cols - 1 && i + 1 < morphDots.length) {
-          notesCtx.moveTo(d.x, d.y);
-          notesCtx.lineTo(morphDots[i + 1].x, morphDots[i + 1].y);
+        let tx;
+        let ty;
+
+        if (m < 0.28) {
+          const t = smoothstep(clamp01(m / 0.28));
+          tx = lerp(d.ax * 0.5 + nW * 0.25, d.ax, t);
+          ty = lerp(d.ay * 0.5 + nH * 0.25, d.ay, t);
+        } else if (m < 0.6) {
+          const t = smoothstep(clamp01((m - 0.28) / 0.22));
+          tx = lerp(d.ax, d.gx, t);
+          ty = lerp(d.ay, d.gy, t);
+        } else {
+          const t = smoothstep(clamp01((m - 0.6) / 0.16));
+          tx = lerp(d.gx, d.bx, t);
+          ty = lerp(d.gy, d.by, t);
         }
+
+        tx += Math.sin(timeSec * 0.9 + d.twinkle) * 2.2;
+        d.x = lerp(d.x, tx, lerpRate);
+        d.y = lerp(d.y, ty, lerpRate);
+
+        notesCtx.moveTo(d.x + d.r, d.y);
+        notesCtx.arc(d.x, d.y, d.r, 0, Math.PI * 2);
       }
-      notesCtx.stroke();
+      notesCtx.fillStyle = `rgba(246, 242, 234, ${(0.86 * morphFade).toFixed(3)})`;
+      notesCtx.fill();
     }
 
-    const lerpRate = instant ? 1 : 0.16;
+    // Stage C: uniform dot-matrix words (plan / craft / ship) with batched glow & scale
+    const wordReveal = isReduced ? 1 : smoothstep(clamp01((m - 0.68) / 0.22));
+    if (wordReveal > 0.01) {
+      // Shift gently downward toward center before notes appear, then sit crisply in upper half
+      const yShift = isReduced ? 0 : lerp(nH * 0.14, 0, smoothstep(clamp01((m - 0.72) / 0.28)));
 
-    for (let i = 0; i < morphDots.length; i += 1) {
-      const d = morphDots[i];
-      let tx;
-      let ty;
-      let alpha = 0.92;
-      let radius = d.r;
+      for (let w = 0; w < 3; w += 1) {
+        const dots = wordGroups[w];
+        if (!dots || dots.length === 0) continue;
 
-      if (isReduced) {
-        tx = d.wx;
-        ty = d.wy;
-        alpha = 0.95;
-        radius = d.r * 1.05;
-      } else if (m < 0.26) {
-        // Stage A: scatter smoothly outward from center
-        const t = smoothstep(clamp01(m / 0.26));
-        tx = lerp(d.ax * 0.5 + nW * 0.25, d.ax, t);
-        ty = lerp(d.ay * 0.5 + nH * 0.265, d.ay, t);
-        alpha = 0.45 + 0.4 * t;
-      } else if (m < 0.58) {
-        // Stage B: morph cleanly into curving wireframe grid
-        const t = smoothstep(clamp01((m - 0.26) / 0.22));
-        tx = lerp(d.ax, d.gx, t);
-        ty = lerp(d.ay, d.gy, t);
-        alpha = 0.72 + 0.2 * t;
-      } else if (m < 0.72) {
-        // Brief outward scatter before reforming words
-        const t = smoothstep(clamp01((m - 0.58) / 0.14));
-        tx = lerp(d.gx, d.bx, t);
-        ty = lerp(d.gy, d.by, t);
-        alpha = 0.85 - 0.25 * t;
-      } else {
-        // Stage C: snap cleanly into dot-matrix words: plan, craft, ship
-        const t = smoothstep(clamp01((m - 0.72) / 0.18));
-        tx = lerp(d.bx, d.wx, t);
-        ty = lerp(d.by, d.wy, t);
-        alpha = 0.65 + 0.33 * t;
-        radius = d.r * (1 + 0.08 * t);
+        const isActive = !isReduced && activeWordIndex === w;
+        const hasFocus = !isReduced && activeWordIndex !== -1;
+        const targetAlpha = isReduced ? 1 : hasFocus ? (isActive ? 1 : 0.28) : 1;
+        const targetScale = isReduced ? 1 : isActive ? 1.1 : 1;
+
+        wordVisual[w].alpha = lerp(wordVisual[w].alpha, targetAlpha, instant ? 1 : 0.14);
+        wordVisual[w].scale = lerp(wordVisual[w].scale, targetScale, instant ? 1 : 0.14);
+
+        const drawAlpha = wordVisual[w].alpha * wordReveal;
+        if (drawAlpha < 0.01) continue;
+
+        const c = wordCenters[w];
+        const s = wordVisual[w].scale;
+
+        notesCtx.save();
+        notesCtx.translate(c.x, c.y + yShift);
+        notesCtx.scale(s, s);
+        notesCtx.translate(-c.x, -c.y);
+
+        if (isActive && wordReveal > 0.6) {
+          notesCtx.shadowColor = 'rgba(246, 242, 234, 0.75)';
+          notesCtx.shadowBlur = 10;
+        }
+
+        notesCtx.fillStyle = `rgba(246, 242, 234, ${drawAlpha.toFixed(3)})`;
+        notesCtx.beginPath();
+        for (let i = 0; i < dots.length; i += 1) {
+          const d = dots[i];
+          notesCtx.moveTo(d.x + d.r, d.y);
+          notesCtx.arc(d.x, d.y, d.r, 0, Math.PI * 2);
+        }
+        notesCtx.fill();
+        notesCtx.restore();
       }
-
-      if (!isReduced) {
-        const sway = m < 0.72 ? Math.sin(timeSec * 0.9 + d.twinkle) * 2.5 : 0;
-        tx += sway;
-      }
-
-      d.x = lerp(d.x, tx, lerpRate);
-      d.y = lerp(d.y, ty, lerpRate);
-
-      notesCtx.fillStyle = `rgba(246, 242, 234, ${alpha.toFixed(3)})`;
-      notesCtx.beginPath();
-      notesCtx.arc(d.x, d.y, radius, 0, Math.PI * 2);
-      notesCtx.fill();
     }
   }
 
@@ -816,10 +902,10 @@
   resizeNotesCanvas();
   syncCanvasLoops();
 
-  // Re-sample dot-matrix words once DM Sans finishes loading
+  // Re-sample uniform dot-matrix words once bold DM Sans finishes loading
   if (document.fonts && document.fonts.ready) {
     document.fonts.ready.then(() => {
-      buildMorphTargets();
+      sampleWordMatrices();
       drawNotesFrame(!prefersMotion.matches, 0);
     });
   }
@@ -838,6 +924,7 @@
   if (typeof prefersMotion.addEventListener === 'function') {
     prefersMotion.addEventListener('change', () => {
       syncBlendedClass();
+      setActiveWord(-1);
       resizeNotesCanvas();
       applyScrollChoreography();
       syncCanvasLoops();

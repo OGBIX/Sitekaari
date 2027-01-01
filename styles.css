@@ -583,6 +583,30 @@ main {
   box-shadow: 0 10px 24px rgba(24, 24, 32, 0.09), 0 2px 5px rgba(24, 24, 32, 0.05);
   color: var(--ink);
   transform: rotate(var(--tilt, 0deg));
+  --bracket-color: rgba(24, 24, 32, 0.34);
+}
+
+/* Delicate gallery-craft corner L-bracket ticks */
+.work-card::before,
+.work-card::after {
+  content: "";
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  border: 0 solid var(--bracket-color);
+  pointer-events: none;
+}
+.work-card::before {
+  top: 7px;
+  left: 7px;
+  border-top-width: 1px;
+  border-left-width: 1px;
+}
+.work-card::after {
+  right: 7px;
+  bottom: 7px;
+  border-right-width: 1px;
+  border-bottom-width: 1px;
 }
 
 .work-card:nth-child(odd) { --tilt: -1.5deg; }
@@ -601,6 +625,7 @@ main {
   background: var(--accent-card);
   border-color: rgba(246, 242, 234, 0.42);
   color: var(--paper-bright);
+  --bracket-color: rgba(252, 250, 245, 0.56);
 }
 
 /* Focus ring fallback on button alongside :has() on card */
@@ -729,21 +754,42 @@ main {
   opacity: 0;
 }
 
-.notes__track {
+.notes__sticky-scope {
   position: relative;
-  min-height: 240svh;
 }
 
 .notes__stage {
   position: sticky;
   top: 0;
   height: 100svh;
+  margin-bottom: -100svh;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: flex-start;
   padding: calc(var(--nav-h) + clamp(2.25rem, 8vh, 4.5rem)) var(--gutter) 2rem;
   overflow: hidden;
+  pointer-events: none;
+  z-index: 3;
+}
+
+.notes__stage::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    rgba(24, 28, 56, 0.99) 0%,
+    rgba(27, 29, 58, 0.98) 46%,
+    rgba(28, 30, 60, 0) 60%
+  );
+  opacity: 0;
+  transition: opacity 280ms ease;
+  pointer-events: none;
+}
+
+.notes__stage.is-words-pinned::before {
+  opacity: 1;
 }
 
 .notes-canvas {
@@ -752,6 +798,7 @@ main {
   width: 100%;
   height: 100%;
   display: block;
+  z-index: 1;
   pointer-events: none;
 }
 
@@ -777,26 +824,41 @@ main {
   text-wrap: balance;
 }
 
-/* Concise honest studio notes beneath the morph stage */
+/* Scroll runway for Stage A (scatter) -> Stage B (grid) -> Stage C (words appear) */
+.notes__spacer {
+  height: 205svh;
+  pointer-events: none;
+}
+
+/* Studio notes scroll cleanly through the lower half below the pinned words */
 .notes__list-wrap {
   position: relative;
   z-index: 2;
-  padding: clamp(2rem, 6vh, 4rem) var(--gutter) clamp(5rem, 14vh, 7.5rem);
+  padding: 0 var(--gutter) clamp(7rem, 22svh, 15rem);
 }
 
 .notes-list {
   margin: 0;
   padding: 0;
   list-style: none;
-  border-top: 1px solid rgba(246, 242, 234, 0.2);
+  border-top: 1px dotted rgba(246, 242, 234, 0.34);
 }
 
 .notes-item {
   display: grid;
   grid-template-columns: 1fr;
-  gap: 0.35rem;
-  padding-block: clamp(1.25rem, 3.5vw, 1.65rem);
-  border-bottom: 1px solid rgba(246, 242, 234, 0.16);
+  gap: 0.4rem;
+  padding-block: clamp(2.5rem, 8svh, 4rem);
+  border-bottom: 1px dotted rgba(246, 242, 234, 0.32);
+  transition: opacity 280ms ease;
+}
+
+.notes-item.is-dimmed {
+  opacity: 0.56;
+}
+
+.notes-item.is-active {
+  opacity: 1;
 }
 
 .notes-item__term {
@@ -815,18 +877,23 @@ main {
   color: var(--ink-cream-soft);
 }
 
+.notes-item.is-active .notes-item__desc {
+  color: var(--paper);
+}
+
 /* Reduced motion: skip tall scroll track and show crisp static dot words */
 @media (prefers-reduced-motion: reduce) {
-  .notes__track {
-    min-height: auto;
-  }
-
   .notes__stage {
     position: relative;
     height: auto;
     min-height: auto;
-    padding-bottom: 1.5rem;
-    gap: 1.75rem;
+    margin-bottom: 0;
+    padding-bottom: 1rem;
+    gap: 1.5rem;
+  }
+
+  .notes__spacer {
+    display: none;
   }
 
   .notes-canvas {
@@ -839,6 +906,16 @@ main {
   .notes__lead-wrap {
     opacity: 1 !important;
     transform: none !important;
+  }
+
+  .notes__list-wrap {
+    padding-top: 1.5rem;
+    padding-bottom: 4.5rem;
+  }
+
+  .notes-item {
+    padding-block: 1.5rem;
+    opacity: 1 !important;
   }
 }
 

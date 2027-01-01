@@ -225,8 +225,8 @@
     <section class="notes" id="notes" aria-labelledby="notes-heading">
       <h2 class="sr-only" id="notes-heading">Notes: plan, craft, ship</h2>
 
-      <div class="notes__track" id="notes-track">
-        <div class="notes__stage">
+      <div class="notes__sticky-scope" id="notes-scope">
+        <div class="notes__stage" id="notes-stage">
           <canvas class="notes-canvas" id="notes-canvas" aria-hidden="true"></canvas>
 
           <div class="notes__lead-wrap" id="notes-lead">
@@ -245,24 +245,26 @@
             </p>
           </div>
         </div>
-      </div>
 
-      <div class="notes__list-wrap">
-        <div class="notes__inner">
-          <ol class="notes-list">
-            <li class="notes-item">
-              <span class="notes-item__term">Plan</span>
-              <p class="notes-item__desc">Clear hierarchy and real content before any decoration.</p>
-            </li>
-            <li class="notes-item">
-              <span class="notes-item__term">Craft</span>
-              <p class="notes-item__desc">Plain HTML, CSS, and JavaScript tuned for smooth phone reading.</p>
-            </li>
-            <li class="notes-item">
-              <span class="notes-item__term">Ship</span>
-              <p class="notes-item__desc">Small, honest builds tested on real mobile screens.</p>
-            </li>
-          </ol>
+        <div class="notes__spacer" id="notes-spacer" aria-hidden="true"></div>
+
+        <div class="notes__list-wrap" id="notes-list-wrap">
+          <div class="notes__inner">
+            <ol class="notes-list">
+              <li class="notes-item" data-word="0">
+                <span class="notes-item__term">Plan</span>
+                <p class="notes-item__desc">Clear hierarchy and real content before any decoration.</p>
+              </li>
+              <li class="notes-item" data-word="1">
+                <span class="notes-item__term">Craft</span>
+                <p class="notes-item__desc">Plain HTML, CSS, and JavaScript tuned for smooth phone reading.</p>
+              </li>
+              <li class="notes-item" data-word="2">
+                <span class="notes-item__term">Ship</span>
+                <p class="notes-item__desc">Small, honest builds tested on real mobile screens.</p>
+              </li>
+            </ol>
+          </div>
         </div>
       </div>
     </section>
