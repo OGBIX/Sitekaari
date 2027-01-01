@@ -42,6 +42,10 @@
   const skyAbout = document.getElementById('sky-about');
   const skyDusk = document.getElementById('sky-dusk');
   const skyTwilight = document.getElementById('sky-twilight');
+  const skyClouds = document.getElementById('sky-clouds');
+  const cloudEls = Array.from(document.querySelectorAll('#sky-clouds .cloud'));
+  const skyBirds = document.getElementById('sky-birds');
+  const birdEls = Array.from(document.querySelectorAll('#sky-birds .bird'));
   const heroDots = document.getElementById('hero-dots');
   const scrollCueWrap = document.getElementById('scroll-cue-wrap');
   const sheetGrid = document.querySelector('.paper-sheet--grid');
@@ -166,6 +170,11 @@
   // 2. Section-Anchored Atmosphere, Hero Exit & Twilight Theme Inversion
   // --------------------------------------------------------------------------
   let notesMorphProgress = 0;
+  let targetDayProgress = 0;
+  let targetCloudProgress = 0;
+  let smoothDayProgress = 0;
+  let smoothCloudProgress = 0;
+  let atmoTime = 0;
 
   function applyScrollChoreography() {
     const sy = window.scrollY;
@@ -181,9 +190,17 @@
       progressBar.style.transform = `scaleX(${totalP})`;
     }
 
+    // Track daytime scroll progress across Hero -> About -> Work (for birds & clouds)
+    const daySpan = workSection
+      ? Math.max(1, workSection.offsetTop + workSection.offsetHeight - vh * 0.65)
+      : vh * 2.5;
+    targetDayProgress = clamp01(sy / daySpan);
+
     // Track #notes bounds for dusk/twilight sky & nav polarity inversion
     let contactExitingTwilight = false;
     let notesStageFade = 1;
+    let cloudsOpacity = 1;
+    let birdsOpacity = 1;
     if (notesSection) {
       const notesRect = notesSection.getBoundingClientRect();
       const contactRect = contactSection ? contactSection.getBoundingClientRect() : null;
@@ -192,13 +209,17 @@
 
       if (prefersMotion.matches) {
         if (contactRect && contactRect.top < vh) {
-          // Loop cleanly: Twilight -> Dusk glow -> Dawn (zero blue flash)
+          // Loop cleanly: Twilight -> Dusk glow -> Natural morning sky (zero blue flash)
           contactExitingTwilight = true;
           const contactRise = clamp01((vh - contactRect.top) / (vh * 0.85));
           const twilightOut = smoothstep(clamp01(contactRise / 0.5));
           const duskOut = smoothstep(clamp01((contactRise - 0.14) / 0.72));
           // Fade the sticky dot-matrix stage & dark mask away cleanly before #contact arrives
           notesStageFade = 1 - smoothstep(clamp01((vh - contactRect.top) / (vh * 0.46)));
+          cloudsOpacity = duskOut * 0.92;
+          birdsOpacity = 0;
+          // Gently reset cloud framing while returning into #contact morning sky
+          targetCloudProgress = (1 - contactRise) * 0.35;
           if (skyAbout) skyAbout.style.opacity = '0';
           if (skyTwilight) skyTwilight.style.opacity = (1 - twilightOut).toFixed(4);
           if (skyDusk) skyDusk.style.opacity = (1 - duskOut).toFixed(4);
@@ -207,6 +228,10 @@
           const duskP = smoothstep(clamp01((vh * 0.92 - notesRect.top) / (vh * 0.72)));
           // Deep twilight navy takes over as we enter the morph track
           const twilightP = smoothstep(clamp01((vh * 0.28 - notesRect.top) / (vh * 0.68)));
+          cloudsOpacity = 1 - duskP;
+          // Fade distant birds cleanly out ahead of dusk
+          birdsOpacity = 1 - smoothstep(clamp01((vh * 1.15 - notesRect.top) / (vh * 0.48)));
+          targetCloudProgress = targetDayProgress;
           if (skyDusk) skyDusk.style.opacity = duskP.toFixed(4);
           if (skyTwilight) skyTwilight.style.opacity = twilightP.toFixed(4);
         }
@@ -215,6 +240,8 @@
           notesStage.style.visibility = notesStageFade < 0.01 ? 'hidden' : '';
         }
       } else {
+        cloudsOpacity = isTwilight ? 0 : 1;
+        birdsOpacity = isTwilight ? 0 : 1;
         if (skyDusk) skyDusk.style.opacity = '0';
         if (skyTwilight) skyTwilight.style.opacity = isTwilight ? '1' : '0';
         if (notesStage) {
@@ -223,6 +250,9 @@
         }
       }
     }
+
+    if (skyClouds) skyClouds.style.opacity = cloudsOpacity.toFixed(4);
+    if (skyBirds) skyBirds.style.opacity = birdsOpacity.toFixed(4);
 
     // Section-anchored Hero exit & Dawn -> Daylight sky (stable at any page length)
     if (heroSection && prefersMotion.matches) {
@@ -284,9 +314,9 @@
       // Highlight active word once the notes list scrolls into the lower half
       if (notesList && noteItems.length > 0) {
         const listRect = notesList.getBoundingClientRect();
-        const inList = listRect.top < vh * 0.92 && listRect.bottom > vh * 0.25 && !contactExitingTwilight;
+        const inList = listRect.top < vh * 0.92 && listRect.bottom > vh * 0.25 && notesStageFade > 0.1;
         if (notesStage) {
-          notesStage.classList.toggle('is-words-pinned', listRect.top < vh * 0.62 && !contactExitingTwilight);
+          notesStage.classList.toggle('is-words-pinned', listRect.top < vh * 0.62);
         }
 
         if (inList) {
@@ -576,6 +606,59 @@
     }
   }
 
+  const CLOUD_CONFIG = [
+    { xShift: 26, yShift: -24, driftAmp: 16, driftFreq: 0.11, phase: 0.4 },   // far
+    { xShift: -38, yShift: -46, driftAmp: 22, driftFreq: 0.14, phase: 2.1 },  // mid-a
+    { xShift: 44, yShift: -62, driftAmp: 26, driftFreq: 0.095, phase: 3.7 },  // mid-b
+    { xShift: -56, yShift: -82, driftAmp: 30, driftFreq: 0.165, phase: 1.2 },  // near
+  ];
+
+  const BIRD_CONFIG = [
+    { speedX: 1.0, riseY: 22 },   // lead bird
+    { speedX: 0.94, riseY: 18 },
+    { speedX: 0.98, riseY: 24 },
+    { speedX: 0.89, riseY: 16 },  // farthest trailing bird
+  ];
+
+  function updateSkyAtmosphere(dt) {
+    if (!prefersMotion.matches) {
+      smoothDayProgress = 0;
+      smoothCloudProgress = 0;
+      cloudEls.forEach((el) => { el.style.transform = 'translate3d(0, 0, 0)'; });
+      birdEls.forEach((el) => { el.style.transform = 'translate3d(0, 0, 0)'; });
+      return;
+    }
+
+    const stepDt = Math.min(Math.max(dt || 0.016, 0.001), 0.05);
+    if (dt > 0) {
+      atmoTime += stepDt;
+      const cloudAlpha = 1 - Math.exp(-6.0 * stepDt);
+      const birdAlpha = 1 - Math.exp(-5.0 * stepDt);
+      smoothCloudProgress = lerp(smoothCloudProgress, targetCloudProgress, cloudAlpha);
+      smoothDayProgress = lerp(smoothDayProgress, targetDayProgress, birdAlpha);
+    } else {
+      smoothCloudProgress = targetCloudProgress;
+      smoothDayProgress = targetDayProgress;
+    }
+
+    for (let i = 0; i < cloudEls.length; i += 1) {
+      const cfg = CLOUD_CONFIG[i] || CLOUD_CONFIG[0];
+      const idleX = Math.sin(atmoTime * cfg.driftFreq + cfg.phase) * cfg.driftAmp;
+      const px = idleX + smoothCloudProgress * cfg.xShift;
+      const py = smoothCloudProgress * cfg.yShift;
+      cloudEls[i].style.transform = `translate3d(${px.toFixed(2)}px, ${py.toFixed(2)}px, 0)`;
+    }
+
+    const glideSpan = Math.max(180, Math.min(ambW || window.innerWidth, 640) * 0.44);
+    for (let i = 0; i < birdEls.length; i += 1) {
+      const b = BIRD_CONFIG[i] || BIRD_CONFIG[0];
+      // Nearly horizontal, very slight upward drift across upper sky
+      const bx = -smoothDayProgress * glideSpan * b.speedX;
+      const by = -smoothDayProgress * b.riseY;
+      birdEls[i].style.transform = `translate3d(${bx.toFixed(2)}px, ${by.toFixed(2)}px, 0)`;
+    }
+  }
+
   function ambientLoop(time) {
     if (!prefersMotion.matches || document.hidden) {
       ambientRaf = null;
@@ -584,6 +667,7 @@
     const dt = ambientLast ? Math.min((time - ambientLast) / 1000, 0.05) : 0.016;
     ambientLast = time;
     drawAmbientFrame(dt);
+    updateSkyAtmosphere(dt);
     ambientRaf = window.requestAnimationFrame(ambientLoop);
   }
 
@@ -969,6 +1053,7 @@
         ambientRaf = null;
         drawAmbientFrame(0);
       }
+      updateSkyAtmosphere(0);
       if (notesRaf !== null) {
         window.cancelAnimationFrame(notesRaf);
         notesRaf = null;
@@ -990,6 +1075,7 @@
   }
 
   resizeAmbientCanvas();
+  updateSkyAtmosphere(0);
   resizeNotesCanvas();
   syncCanvasLoops();
 
