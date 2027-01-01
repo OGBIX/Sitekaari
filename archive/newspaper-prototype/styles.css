@@ -1,0 +1,613 @@
+/* ==========================================================================
+   Sitekaari — Broadsheet Prototype Styles (Masthead + Lead Story)
+   Mobile-first, plain CSS, compositor-only motion (transform + opacity).
+   All text remains 100% readable without animation or JavaScript.
+   ========================================================================== */
+
+:root {
+  /* Palette */
+  --paper: #F4F1E8;
+  --paper-edge: #EBE6D8;
+  --ink: #161616;
+  --ink-muted: #4A4842;
+  --accent: #A8321F;
+  --rule-hair: rgba(22, 22, 22, 0.24);
+
+  /* Typography */
+  --font-display: "Playfair Display", Georgia, "Times New Roman", serif;
+  --font-body: "Source Serif 4", Georgia, "Times New Roman", serif;
+
+  /* Fluid readable scale (body strictly >= 16px) */
+  --fs-body: clamp(1.0625rem, 0.98rem + 0.3vw, 1.15rem);
+  --fs-standfirst: clamp(1.125rem, 1.02rem + 0.45vw, 1.3rem);
+  --fs-meta: 0.78rem;
+  /* Enlarged classified text token (ready for upcoming Classifieds sheet) */
+  --fs-classified: clamp(1rem, 0.96rem + 0.2vw, 1.08rem);
+  --fs-classified-title: clamp(1.05rem, 1rem + 0.25vw, 1.15rem);
+
+  /* Layout */
+  --sheet-max: 44rem;
+  --gutter: clamp(1rem, 4.5vw, 2.25rem);
+
+  /* Motion */
+  --ease-press: cubic-bezier(0.18, 0.9, 0.25, 1);
+  --ease-stamp: cubic-bezier(0.2, 1.25, 0.4, 1);
+}
+
+/* Reset */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  background-color: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-body);
+  -webkit-text-size-adjust: 100%;
+  scroll-behavior: auto;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+
+body {
+  margin: 0;
+  background-color: var(--paper);
+  color: var(--ink);
+  font-size: var(--fs-body);
+  line-height: 1.62;
+  overflow-x: clip;
+}
+
+img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+}
+
+/* Accessible skip link */
+.skip-link {
+  position: absolute;
+  top: -100%;
+  left: 1rem;
+  z-index: 100;
+  padding: 0.75rem 1rem;
+  background-color: var(--ink);
+  color: var(--paper);
+  font-family: var(--font-body);
+  font-size: 1rem;
+  font-weight: 600;
+  text-decoration: none;
+  border: 2px solid var(--accent);
+}
+
+.skip-link:focus {
+  top: 0.75rem;
+}
+
+/* Edition wrapper */
+.edition {
+  position: relative;
+  min-height: 100svh;
+  background-color: var(--paper);
+}
+
+/* Broadsheet sheets */
+.sheet {
+  position: relative;
+  background-color: var(--paper);
+}
+
+.sheet__inner {
+  width: 100%;
+  max-width: var(--sheet-max);
+  margin-inline: auto;
+  padding-inline: var(--gutter);
+}
+
+/* Horizontal broadsheet rules */
+.rule {
+  display: block;
+  width: 100%;
+  height: 0;
+  margin: 0;
+  border: 0;
+}
+
+.rule--single {
+  border-top: 1px solid var(--ink);
+}
+
+.rule--double {
+  border-top: 2px solid var(--ink);
+  border-bottom: 1px solid var(--ink);
+  height: 5px;
+}
+
+/* ==========================================================================
+   Sheet 1 — Masthead (sticky base layer so Sheet 2 slides cleanly over it)
+   ========================================================================== */
+
+.sheet--masthead {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding-top: clamp(0.9rem, 3vw, 1.5rem);
+  padding-bottom: 0.45rem;
+  background-color: var(--paper);
+}
+
+.masthead__ears {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 0.65rem;
+}
+
+.ear-box {
+  display: inline-block;
+  padding: 0.3rem 0.6rem;
+  border: 1px solid var(--ink);
+  font-family: var(--font-body);
+  font-size: var(--fs-meta);
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.masthead__banner {
+  padding-block: clamp(0.85rem, 3.2vw, 1.35rem);
+  text-align: center;
+}
+
+.masthead__title-row {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.masthead__wordmark {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(3.15rem, 15.5vw, 5.25rem);
+  font-weight: 800;
+  line-height: 0.94;
+  letter-spacing: -0.025em;
+  color: var(--ink);
+}
+
+.masthead__tagline {
+  margin: 0.45rem 0 0;
+  font-family: var(--font-body);
+  font-size: 0.95rem;
+  font-style: italic;
+  line-height: 1.35;
+  color: var(--ink-muted);
+}
+
+.dateline {
+  display: flex;
+  flex-wrap: nowrap;
+  justify-content: center;
+  align-items: center;
+  gap: clamp(0.3rem, 1.6vw, 0.55rem);
+  padding-block: 0.5rem 0.35rem;
+  font-family: var(--font-body);
+  font-size: clamp(0.66rem, 2.95vw, 0.8rem);
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: 0.045em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--ink);
+}
+
+.dateline__dot {
+  color: var(--accent);
+}
+
+/* ==========================================================================
+   Recurring Motif — Red Ink Stamp
+   Reappears across sections with a fresh label.
+   ========================================================================== */
+
+.ink-stamp {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.24rem 0.6rem;
+  border: 2px solid var(--accent);
+  outline: 1px solid var(--accent);
+  outline-offset: 2px;
+  color: var(--accent);
+  background-color: var(--paper);
+  font-family: var(--font-body);
+  font-size: 0.78rem;
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  transform: rotate(-3deg);
+  transform-origin: center;
+  user-select: none;
+  flex-shrink: 0;
+}
+
+.ink-stamp--masthead {
+  margin-top: 0.1rem;
+}
+
+/* ==========================================================================
+   Sheet 2 — Lead Story (slides over the Masthead sheet)
+   ========================================================================== */
+
+.sheet--lead {
+  position: relative;
+  z-index: 2;
+  background-color: var(--paper);
+  border-top: 2px solid var(--ink);
+  box-shadow: inset 0 2px 0 0 var(--paper), inset 0 3px 0 0 var(--ink);
+  padding-top: clamp(1.35rem, 4.5vw, 2.25rem);
+  padding-bottom: clamp(2.5rem, 8vw, 4.5rem);
+  min-height: 100svh;
+}
+
+.section-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 0.85rem;
+}
+
+.kicker {
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+.lead__headline {
+  margin: 0 0 1.15rem;
+  font-family: var(--font-display);
+  font-size: clamp(2.15rem, 9.2vw, 3.5rem);
+  font-weight: 700;
+  line-height: 1.03;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+  text-wrap: balance;
+}
+
+.lead__figure {
+  margin: 0 0 1.25rem;
+}
+
+.lead__frame {
+  border: 1.5px solid var(--ink);
+  background-color: var(--paper-edge);
+  overflow: hidden;
+  aspect-ratio: 16 / 9;
+}
+
+.lead__frame img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.lead__caption {
+  margin-top: 0.45rem;
+  font-family: var(--font-body);
+  font-size: 0.92rem;
+  font-style: italic;
+  line-height: 1.4;
+  color: var(--ink-muted);
+}
+
+.lead__body {
+  max-width: 60ch;
+}
+
+.lead__body p {
+  margin: 0 0 1rem;
+  font-family: var(--font-body);
+  font-size: var(--fs-body);
+  line-height: 1.62;
+  color: var(--ink);
+}
+
+.lead__body .lead__standfirst {
+  font-size: var(--fs-standfirst);
+  font-weight: 500;
+  line-height: 1.48;
+  margin-bottom: 1.15rem;
+}
+
+/* Press-effect buttons */
+.lead__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.85rem;
+  margin-top: 1.5rem;
+}
+
+.press-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0.65rem 1.2rem;
+  border: 1.5px solid var(--ink);
+  border-radius: 0;
+  font-family: var(--font-body);
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: 0.01em;
+  cursor: pointer;
+  touch-action: manipulation;
+  box-shadow: 3px 3px 0 0 var(--ink);
+  transition: color 120ms ease, background-color 120ms ease;
+}
+
+.press-btn--primary {
+  background-color: var(--accent);
+  color: var(--paper);
+  border-color: var(--ink);
+}
+
+.press-btn--secondary {
+  background-color: var(--paper);
+  color: var(--ink);
+}
+
+.press-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .press-btn {
+    transition:
+      transform 95ms var(--ease-press),
+      box-shadow 95ms var(--ease-press),
+      color 120ms ease,
+      background-color 120ms ease;
+  }
+
+  .press-btn:hover {
+    transform: translate(-1px, -1px);
+    box-shadow: 4px 4px 0 0 var(--ink);
+  }
+
+  .press-btn:active {
+    transform: translate(3px, 3px);
+    box-shadow: 0 0 0 0 var(--ink);
+  }
+}
+
+.press-btn--primary:hover {
+  background-color: #962B1A;
+}
+
+.press-btn--secondary:hover {
+  background-color: var(--paper-edge);
+}
+
+/* Prototype scope note */
+.lead__divider {
+  margin-top: 2.25rem;
+  margin-bottom: 1.15rem;
+}
+
+.edition-note {
+  padding: 1rem 1.1rem;
+  border: 1px solid var(--rule-hair);
+  border-left: 3px solid var(--accent);
+  background-color: var(--paper-edge);
+}
+
+.edition-note__kicker {
+  margin: 0 0 0.35rem;
+  font-family: var(--font-body);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+.edition-note__text {
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: var(--fs-classified);
+  line-height: 1.55;
+  color: var(--ink);
+}
+
+/* ==========================================================================
+   Larger Screens — Classic 3-slot masthead ear arrangement
+   ========================================================================== */
+
+@media (min-width: 640px) {
+  .masthead__title-row {
+    flex-direction: row;
+    justify-content: center;
+    gap: 1.25rem;
+  }
+
+  .ink-stamp--masthead {
+    position: absolute;
+    right: 0;
+    top: 50%;
+    margin-top: 0;
+    transform: translateY(-50%) rotate(-4deg);
+  }
+
+  .lead__body {
+    column-count: 1;
+  }
+}
+
+/* ==========================================================================
+   Motion — Opt-in only (prefers-reduced-motion: no-preference)
+   Default state above is always static, crisp, and fully legible.
+   ========================================================================== */
+
+@media (prefers-reduced-motion: no-preference) {
+  /* 1. Masthead prints in on first load (and on Replay) */
+  @keyframes rule-draw {
+    from {
+      transform: scaleX(0);
+    }
+    to {
+      transform: scaleX(1);
+    }
+  }
+
+  @keyframes masthead-print {
+    from {
+      opacity: 0;
+      transform: translateY(-6px) scale(1.03);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+  }
+
+  @keyframes dateline-rise {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  @keyframes stamp-press {
+    from {
+      opacity: 0;
+      transform: scale(1.24) rotate(-9deg);
+    }
+    to {
+      opacity: 1;
+      transform: scale(1) rotate(-3deg);
+    }
+  }
+
+  @keyframes stamp-press-centered {
+    from {
+      opacity: 0;
+      transform: translateY(-50%) scale(1.24) rotate(-9deg);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(-50%) scale(1) rotate(-4deg);
+    }
+  }
+
+  .sheet--masthead.is-printing .rule {
+    transform-origin: center;
+    animation: rule-draw 500ms var(--ease-press) backwards;
+  }
+
+  .sheet--masthead.is-printing .masthead__wordmark {
+    animation: masthead-print 560ms var(--ease-press) 60ms backwards;
+  }
+
+  .sheet--masthead.is-printing .masthead__tagline {
+    animation: dateline-rise 420ms var(--ease-press) 160ms backwards;
+  }
+
+  .sheet--masthead.is-printing .dateline,
+  .sheet--masthead.is-printing .masthead__ears {
+    animation: dateline-rise 400ms var(--ease-press) 120ms backwards;
+  }
+
+  .sheet--masthead.is-printing .ink-stamp--masthead {
+    animation: stamp-press 280ms var(--ease-stamp) 300ms backwards;
+  }
+
+  @media (min-width: 640px) {
+    .sheet--masthead.is-printing .ink-stamp--masthead {
+      animation: stamp-press-centered 280ms var(--ease-stamp) 300ms backwards;
+    }
+  }
+
+  /* 2. Native CSS Scroll-Driven sheet recede (separate @supports check) */
+  @supports ((animation-timeline: scroll()) and (animation-range: 0% 100%)) {
+    @keyframes masthead-recede {
+      from {
+        transform: translateY(0) scale(1);
+        opacity: 1;
+      }
+      to {
+        transform: translateY(-14px) scale(0.985);
+        opacity: 0.72;
+      }
+    }
+
+    .sheet--masthead .sheet__inner {
+      animation: masthead-recede auto linear both;
+      animation-timeline: scroll(root);
+      animation-range: 0px 360px;
+    }
+  }
+
+  /* 3. Recurring red ink stamp lands gently as each sheet enters view */
+  @supports ((animation-timeline: view()) and (animation-range: entry)) {
+    @keyframes stamp-land {
+      from {
+        opacity: 0.85;
+        transform: scale(1.18) rotate(-8deg);
+      }
+      to {
+        opacity: 1;
+        transform: scale(1) rotate(-3deg);
+      }
+    }
+
+    .ink-stamp--scroll {
+      animation: stamp-land auto var(--ease-stamp) both;
+      animation-timeline: view(block);
+      animation-range: entry 0% cover 22%;
+    }
+  }
+
+  /* Fallback class added by script.js only when scroll-driven animations
+     are unsupported AND user prefers motion */
+  .ink-stamp--scroll.is-awaiting-stamp {
+    opacity: 0.85;
+    transform: scale(1.18) rotate(-8deg);
+    transition:
+      opacity 240ms var(--ease-press),
+      transform 320ms var(--ease-stamp);
+  }
+
+  .ink-stamp--scroll.is-stamped {
+    opacity: 1;
+    transform: scale(1) rotate(-3deg);
+  }
+}

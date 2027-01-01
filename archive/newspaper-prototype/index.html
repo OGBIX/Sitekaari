@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Sitekaari is an independent practice web design studio focused on clear, readable, mobile-first websites.">
+  <meta name="theme-color" content="#F4F1E8">
+  <title>Sitekaari — Practice Web Design Studio</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23F4F1E8'/%3E%3Crect x='2' y='2' width='28' height='28' fill='none' stroke='%23161616' stroke-width='2'/%3E%3Crect x='2' y='26' width='28' height='4' fill='%23A8321F'/%3E%3Ctext x='16' y='21' font-family='Georgia,serif' font-weight='700' font-size='18' text-anchor='middle' fill='%23161616'%3ES%3C/text%3E%3C/svg%3E">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;0,800;1,600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,500;0,8..60,600;0,8..60,700;1,8..60,400&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="styles.css">
+  <script src="script.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#lead-story">Skip to lead story</a>
+
+  <main class="edition" aria-label="Sitekaari front page prototype">
+    <!-- SHEET 1: MASTHEAD -->
+    <header class="sheet sheet--masthead" id="masthead">
+      <div class="sheet__inner">
+        <div class="masthead__ears" aria-label="Edition details">
+          <span class="ear-box">Practice Studio</span>
+          <span class="ear-box">No. 01 &middot; Free</span>
+        </div>
+
+        <hr class="rule rule--double rule--top" aria-hidden="true">
+
+        <div class="masthead__banner">
+          <div class="masthead__title-row">
+            <h1 class="masthead__wordmark">Sitekaari</h1>
+            <span class="ink-stamp ink-stamp--masthead" aria-label="Edition 01">
+              <span class="ink-stamp__label">Edition 01</span>
+            </span>
+          </div>
+          <p class="masthead__tagline">An independent practice web design studio</p>
+        </div>
+
+        <hr class="rule rule--single" aria-hidden="true">
+
+        <div class="dateline">
+          <span>Vol. I, No. 1</span>
+          <span class="dateline__dot" aria-hidden="true">&bull;</span>
+          <time datetime="2026-12-31">Dec 31, 2026</time>
+          <span class="dateline__dot" aria-hidden="true">&bull;</span>
+          <span>Practice Edition</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- SHEET 2: LEAD STORY (slides over Masthead as you scroll) -->
+    <article class="sheet sheet--lead" id="lead-story" aria-labelledby="lead-headline">
+      <div class="sheet__inner">
+        <div class="section-meta">
+          <p class="kicker">Front Page Lead</p>
+          <span class="ink-stamp ink-stamp--scroll" aria-label="Lead Story">
+            <span class="ink-stamp__label">Lead Story</span>
+          </span>
+        </div>
+
+        <h2 class="lead__headline" id="lead-headline">
+          Web Design Built With Craft &amp; Clarity
+        </h2>
+
+        <figure class="lead__figure">
+          <div class="lead__frame">
+            <img
+              src="assets/lead-wireframe.jpg"
+              alt="Monochrome halftone illustration of a browser wireframe layout grid with a drafting ruler and technical pen"
+              width="1200"
+              height="675"
+              fetchpriority="high"
+            >
+          </div>
+          <figcaption class="lead__caption">
+            Clean structure before decoration: readable type, honest layouts, and phone-first grids.
+          </figcaption>
+        </figure>
+
+        <div class="lead__body">
+          <p class="lead__standfirst">
+            Sitekaari is an independent practice web studio designing clear, fast, mobile-first websites for small businesses and makers.
+          </p>
+          <p>
+            This front page is a working prototype of the Sitekaari broadsheet: crisp ink rules, generous margins, and body text kept comfortably above 16px so every line reads cleanly on a phone.
+          </p>
+          <p>
+            Motion is used with restraint. On first load, the masthead prints onto the sheet; as you scroll down, each section slides over the last like stacked newsprint, marked by a recurring red ink stamp.
+          </p>
+        </div>
+
+        <div class="lead__actions">
+          <button type="button" class="press-btn press-btn--primary" id="replay-print">
+            Replay print-in
+          </button>
+          <button type="button" class="press-btn press-btn--secondary" id="scroll-top-btn">
+            Back to masthead
+          </button>
+        </div>
+
+        <hr class="rule rule--single lead__divider" aria-hidden="true">
+
+        <aside class="edition-note" aria-label="Prototype scope note">
+          <p class="edition-note__kicker">Prototype Scope</p>
+          <p class="edition-note__text">
+            This first build includes only the masthead and lead story. Work (marked Coming soon), enlarged-type Classifieds for services, and Contact follow in the next sheets.
+          </p>
+        </aside>
+      </div>
+    </article>
+  </main>
+</body>
+</html>
