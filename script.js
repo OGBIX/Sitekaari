@@ -607,11 +607,13 @@
   }
 
   const CLOUD_CONFIG = [
-    { xShift: 26, yShift: -24, driftAmp: 16, driftFreq: 0.11, phase: 0.4 },   // far
-    { xShift: -38, yShift: -46, driftAmp: 22, driftFreq: 0.14, phase: 2.1 },  // mid-a
-    { xShift: 44, yShift: -62, driftAmp: 26, driftFreq: 0.095, phase: 3.7 },  // mid-b
-    { xShift: -56, yShift: -82, driftAmp: 30, driftFreq: 0.165, phase: 1.2 },  // near
+    { startX: -0.06, baseY: 0.05, driftSpeed: 4.2, scrollX: -0.055, scrollY: -0.032 },  // far
+    { startX: 0.34,  baseY: 0.18, driftSpeed: 6.4, scrollX: -0.095, scrollY: -0.052 },  // mid-a
+    { startX: 0.02,  baseY: 0.49, driftSpeed: 8.1, scrollX: -0.135, scrollY: -0.075 },  // mid-b
+    { startX: 0.50,  baseY: 0.31, driftSpeed: 10.0, scrollX: -0.185, scrollY: -0.105 }, // near
   ];
+  const cloudDrifts = CLOUD_CONFIG.map(() => 0);
+  let smoothScrollY = 0;
 
   const BIRD_CONFIG = [
     { speedX: 1.0, riseY: 22 },   // lead bird
@@ -621,35 +623,60 @@
   ];
 
   function updateSkyAtmosphere(dt) {
+    const viewW = ambW || window.innerWidth || 390;
+    const viewH = ambH || window.innerHeight || 844;
+
     if (!prefersMotion.matches) {
       smoothDayProgress = 0;
       smoothCloudProgress = 0;
-      cloudEls.forEach((el) => { el.style.transform = 'translate3d(0, 0, 0)'; });
+      smoothScrollY = 0;
+      for (let i = 0; i < cloudEls.length; i += 1) {
+        cloudDrifts[i] = 0;
+        const cfg = CLOUD_CONFIG[i] || CLOUD_CONFIG[0];
+        const px = cfg.startX * viewW;
+        const py = cfg.baseY * viewH;
+        cloudEls[i].style.transform = `translate3d(${px.toFixed(1)}px, ${py.toFixed(1)}px, 0)`;
+      }
       birdEls.forEach((el) => { el.style.transform = 'translate3d(0, 0, 0)'; });
       return;
     }
 
     const stepDt = Math.min(Math.max(dt || 0.016, 0.001), 0.05);
+    const targetSY = window.scrollY;
     if (dt > 0) {
       atmoTime += stepDt;
-      const cloudAlpha = 1 - Math.exp(-6.0 * stepDt);
+      const cloudAlpha = 1 - Math.exp(-7.0 * stepDt);
       const birdAlpha = 1 - Math.exp(-5.0 * stepDt);
+      smoothScrollY = lerp(smoothScrollY, targetSY, cloudAlpha);
       smoothCloudProgress = lerp(smoothCloudProgress, targetCloudProgress, cloudAlpha);
       smoothDayProgress = lerp(smoothDayProgress, targetDayProgress, birdAlpha);
     } else {
+      smoothScrollY = targetSY;
       smoothCloudProgress = targetCloudProgress;
       smoothDayProgress = targetDayProgress;
     }
 
     for (let i = 0; i < cloudEls.length; i += 1) {
+      const el = cloudEls[i];
       const cfg = CLOUD_CONFIG[i] || CLOUD_CONFIG[0];
-      const idleX = Math.sin(atmoTime * cfg.driftFreq + cfg.phase) * cfg.driftAmp;
-      const px = idleX + smoothCloudProgress * cfg.xShift;
-      const py = smoothCloudProgress * cfg.yShift;
-      cloudEls[i].style.transform = `translate3d(${px.toFixed(2)}px, ${py.toFixed(2)}px, 0)`;
+      if (dt > 0) {
+        cloudDrifts[i] -= cfg.driftSpeed * stepDt;
+      }
+      const cw = el.offsetWidth || viewW * 0.65;
+      const ch = el.offsetHeight || viewH * 0.16;
+      const xSpan = viewW + cw + 100;
+      const ySpan = viewH * 0.88 + ch;
+
+      const rawX = cfg.startX * viewW + cloudDrifts[i] + smoothScrollY * cfg.scrollX;
+      const px = ((((rawX + cw + 50) % xSpan) + xSpan) % xSpan) - cw - 50;
+
+      const rawY = cfg.baseY * viewH + smoothScrollY * cfg.scrollY;
+      const py = ((((rawY + ch * 0.55) % ySpan) + ySpan) % ySpan) - ch * 0.55;
+
+      el.style.transform = `translate3d(${px.toFixed(2)}px, ${py.toFixed(2)}px, 0)`;
     }
 
-    const glideSpan = Math.max(180, Math.min(ambW || window.innerWidth, 640) * 0.44);
+    const glideSpan = Math.max(180, Math.min(viewW, 640) * 0.44);
     for (let i = 0; i < birdEls.length; i += 1) {
       const b = BIRD_CONFIG[i] || BIRD_CONFIG[0];
       // Nearly horizontal, very slight upward drift across upper sky
@@ -725,80 +752,99 @@
     });
   }
 
-  // Uniform offscreen grid sampler (no stride subsampling) + organic scatter metadata
+  function measureSpacedWordWidth(octx, text, tracking) {
+    if ('letterSpacing' in octx) {
+      octx.letterSpacing = `${tracking}px`;
+      return octx.measureText(text).width;
+    }
+    const chars = Array.from(text);
+    const total = chars.reduce((sum, ch) => sum + octx.measureText(ch).width, 0);
+    return total + tracking * Math.max(0, chars.length - 1);
+  }
+
+  // Uniform true halftone dot-matrix sampler: 2-row editorial layout (plan / craft  ship)
+  // Zero settled jitter; dot radius scaled strictly by sampled pixel alpha/coverage.
   function sampleWordMatrices() {
     const isMobile = nW < 640;
     const isReduced = !prefersMotion.matches;
     const step = isMobile ? 4 : 5;
+    const maxR = step * 0.44;
+    const minR = step * 0.13;
 
-    const boxW = Math.min(nW - 28, 560);
-    const topSafe = isReduced ? 12 : 66;
+    const boxW = Math.min(nW - 24, 580);
+    const topSafe = isReduced ? 16 : 78;
     const boxH = isReduced
-      ? Math.max(220, nH - 24)
-      : Math.min(Math.max(220, nH * 0.4), 320);
+      ? Math.max(190, nH - 32)
+      : Math.min(Math.max(185, nH * 0.34), 270);
 
-    const fontSize = Math.round(Math.min(boxH * 0.28, boxW * 0.22, isMobile ? 70 : 84));
-    const lineGap = Math.round(fontSize * 1.18);
-    const tracking = Math.round(fontSize * 0.08);
-    const startY = topSafe + (boxH - lineGap * 2) * 0.5;
+    // Row 2 has "craft" + gap + "ship" side-by-side; Row 1 centers "plan" wider above
+    const row2FontSize = Math.round(Math.min(boxW / 5.75, boxH * 0.38, isMobile ? 66 : 78));
+    const row1FontSize = Math.round(Math.min(row2FontSize * 1.18, boxW / 3.4, boxH * 0.44, isMobile ? 78 : 92));
+    const rowGap = Math.round(row1FontSize * 1.14);
+    const row1Y = topSafe + (boxH - rowGap) * 0.5;
+    const row2Y = row1Y + rowGap;
 
     const off = document.createElement('canvas');
     const octx = off.getContext('2d', { willReadFrequently: true });
     off.width = Math.max(120, Math.round(nW));
-    off.height = Math.max(120, Math.round(topSafe + boxH + 24));
+    off.height = Math.max(120, Math.round(topSafe + boxH + 40));
 
     octx.fillStyle = '#ffffff';
     octx.textBaseline = 'middle';
-    octx.font = `700 ${fontSize}px "DM Sans", -apple-system, BlinkMacSystemFont, sans-serif`;
+
+    // Measure row 2 side-by-side horizontal placement accurately
+    const r2Tracking = Math.round(row2FontSize * 0.055);
+    octx.font = `700 ${row2FontSize}px "DM Sans", -apple-system, BlinkMacSystemFont, sans-serif`;
+    const craftW = measureSpacedWordWidth(octx, 'craft', r2Tracking);
+    const shipW = measureSpacedWordWidth(octx, 'ship', r2Tracking);
+    const wordGap = Math.round(Math.min(Math.max(boxW * 0.08, 22), 48));
+    const row2TotalW = craftW + wordGap + shipW;
+    const row2Left = (off.width - row2TotalW) * 0.5;
+
+    const placements = [
+      { word: 'plan', cx: off.width * 0.5, cy: row1Y, fs: row1FontSize, tracking: Math.round(row1FontSize * 0.075) },
+      { word: 'craft', cx: row2Left + craftW * 0.5, cy: row2Y, fs: row2FontSize, tracking: r2Tracking },
+      { word: 'ship', cx: row2Left + craftW + wordGap + shipW * 0.5, cy: row2Y, fs: row2FontSize, tracking: r2Tracking },
+    ];
 
     const groups = [[], [], []];
     const centers = [];
     let dotCounter = 0;
 
-    NOTE_WORDS.forEach((word, wIdx) => {
-      const cy = startY + wIdx * lineGap;
-      const cx = off.width * 0.5;
+    placements.forEach(({ word, cx, cy, fs, tracking }, wIdx) => {
       centers.push({ x: cx, y: cy });
 
       octx.clearRect(0, 0, off.width, off.height);
+      octx.font = `700 ${fs}px "DM Sans", -apple-system, BlinkMacSystemFont, sans-serif`;
       drawSpacedWord(octx, word, cx, cy, tracking);
 
-      const bandTop = Math.max(0, Math.floor((cy - fontSize * 0.65) / step) * step);
-      const bandBottom = Math.min(off.height - 1, Math.ceil((cy + fontSize * 0.65) / step) * step);
+      const bandTop = Math.max(0, Math.floor((cy - fs * 0.72) / step) * step);
+      const bandBottom = Math.min(off.height - 1, Math.ceil((cy + fs * 0.72) / step) * step);
       const data = octx.getImageData(0, 0, off.width, off.height).data;
 
       for (let y = bandTop; y <= bandBottom; y += step) {
         for (let x = 0; x < off.width; x += step) {
-          if (data[(y * off.width + x) * 4 + 3] > 110) {
+          const alpha = data[(y * off.width + x) * 4 + 3] / 255;
+          if (alpha > 0.14) {
             const s = dotCounter * 7 + wIdx * 1009;
             dotCounter += 1;
 
-            // Tiny seeded offset (+/-0.65px) and varied radius (0.95-1.55px)
-            const ox = isReduced ? 0 : (seeded(s + 1) - 0.5) * 1.3;
-            const oy = isReduced ? 0 : (seeded(s + 2) - 0.5) * 1.3;
-            const r = isReduced ? (isMobile ? 1.18 : 1.3) : 0.95 + seeded(s + 3) * 0.6;
+            // True halftone radius scaled strictly by pixel alpha/coverage (no random jitter)
+            const r = minR + Math.pow(alpha, 0.72) * (maxR - minR);
 
-            // Seeded scatter origin & staggered arrival delay (0 -> 0.18)
+            // Seeded scatter origin & staggered arrival delay for smooth morph-in
             const angle = seeded(s + 4) * Math.PI * 2;
             const spread = (0.14 + seeded(s + 5) * 0.34) * Math.min(nW, nH);
             const sx = cx + Math.cos(angle) * spread;
             const sy = cy + nH * 0.12 + Math.sin(angle) * spread * 0.85;
             const delay = seeded(s + 6) * 0.18;
 
-            // Continuous gentle breathing wave (+/-0.8px)
-            const phaseX = seeded(s + 7) * Math.PI * 2;
-            const phaseY = seeded(s + 8) * Math.PI * 2;
-            const freq = 0.85 + seeded(s + 9) * 0.65;
-
             groups[wIdx].push({
-              x: x + ox,
-              y: y + oy,
+              x,
+              y,
               sx,
               sy,
               delay,
-              phaseX,
-              phaseY,
-              freq,
               wordIndex: wIdx,
               r,
             });
@@ -884,27 +930,14 @@
     smoothProgress = isReduced ? 1 : lerp(smoothProgress, notesMorphProgress, progAlpha);
     const m = smoothProgress;
 
-    // Stages A & B: ~220 morphing cream particles (scatter -> wireframe grid -> fade)
+    // Stages A & B: ~220 morphing cream particles with constellation + H/V wireframe joining lines
     if (!isReduced && m < 0.88 && morphDots.length > 0) {
       const morphFade = m > 0.6 ? 1 - smoothstep(clamp01((m - 0.6) / 0.24)) : 1;
+      const linesFade = m > 0.58 ? 1 - smoothstep(clamp01((m - 0.58) / 0.22)) : 1;
+      const isMobile = nW < 640;
+      const cols = isMobile ? 11 : 13;
 
-      if (m > 0.24 && m < 0.78) {
-        const gridAlpha = Math.sin(clamp01((m - 0.24) / 0.54) * Math.PI) * 0.14 * morphFade;
-        const cols = nW < 640 ? 11 : 13;
-        notesCtx.strokeStyle = `rgba(246, 242, 234, ${gridAlpha.toFixed(3)})`;
-        notesCtx.lineWidth = 1;
-        notesCtx.beginPath();
-        for (let i = 0; i < morphDots.length; i += 1) {
-          const d = morphDots[i];
-          if ((i % cols) < cols - 1 && i + 1 < morphDots.length) {
-            notesCtx.moveTo(d.x, d.y);
-            notesCtx.lineTo(morphDots[i + 1].x, morphDots[i + 1].y);
-          }
-        }
-        notesCtx.stroke();
-      }
-
-      notesCtx.beginPath();
+      // Update particle positions first so joining lines match vertices on the same frame
       for (let i = 0; i < morphDots.length; i += 1) {
         const d = morphDots[i];
         let tx;
@@ -928,15 +961,85 @@
         ty += Math.cos(timeSec * 0.7 + d.twinkle) * 1.4;
         d.x = lerp(d.x, tx, posAlpha);
         d.y = lerp(d.y, ty, posAlpha);
+      }
 
+      // Dynamic constellation mesh lines during floating scatter stages
+      const scatterWeight =
+        m < 0.30
+          ? 1
+          : m < 0.44
+            ? 1 - smoothstep(clamp01((m - 0.30) / 0.14))
+            : m > 0.56
+              ? smoothstep(clamp01((m - 0.56) / 0.12)) * 0.55
+              : 0;
+      const cStrength = scatterWeight * linesFade;
+      if (cStrength > 0.02) {
+        const maxDist = isMobile ? 48 : 56;
+        const maxDistSq = maxDist * maxDist;
+        const cBuckets = [[], [], []];
+        for (let i = 0; i < morphDots.length; i += 1) {
+          const a = morphDots[i];
+          for (let j = i + 1; j < morphDots.length; j += 1) {
+            const b = morphDots[j];
+            const dx = a.x - b.x;
+            const dy = a.y - b.y;
+            const dSq = dx * dx + dy * dy;
+            if (dSq < maxDistSq) {
+              const closeness = 1 - Math.sqrt(dSq) / maxDist;
+              const bi = closeness > 0.66 ? 2 : closeness > 0.33 ? 1 : 0;
+              cBuckets[bi].push(a.x, a.y, b.x, b.y);
+            }
+          }
+        }
+        const cAlphas = [0.08, 0.15, 0.24];
+        notesCtx.lineWidth = 0.85;
+        for (let bi = 0; bi < 3; bi += 1) {
+          const segs = cBuckets[bi];
+          if (segs.length === 0) continue;
+          notesCtx.strokeStyle = `rgba(246, 242, 234, ${(cAlphas[bi] * cStrength).toFixed(3)})`;
+          notesCtx.beginPath();
+          for (let k = 0; k < segs.length; k += 4) {
+            notesCtx.moveTo(segs[k], segs[k + 1]);
+            notesCtx.lineTo(segs[k + 2], segs[k + 3]);
+          }
+          notesCtx.stroke();
+        }
+      }
+
+      // Curving wireframe grid lines: BOTH horizontal and vertical neighbors (~0.24 peak)
+      const gridWeight =
+        m > 0.20 && m < 0.78 ? Math.sin(clamp01((m - 0.20) / 0.58) * Math.PI) : 0;
+      const gAlpha = gridWeight * 0.24 * linesFade;
+      if (gAlpha > 0.01) {
+        notesCtx.strokeStyle = `rgba(246, 242, 234, ${gAlpha.toFixed(3)})`;
+        notesCtx.lineWidth = 0.9;
+        notesCtx.beginPath();
+        for (let i = 0; i < morphDots.length; i += 1) {
+          const d = morphDots[i];
+          if ((i % cols) < cols - 1 && i + 1 < morphDots.length) {
+            notesCtx.moveTo(d.x, d.y);
+            notesCtx.lineTo(morphDots[i + 1].x, morphDots[i + 1].y);
+          }
+          if (i + cols < morphDots.length) {
+            notesCtx.moveTo(d.x, d.y);
+            notesCtx.lineTo(morphDots[i + cols].x, morphDots[i + cols].y);
+          }
+        }
+        notesCtx.stroke();
+      }
+
+      // Draw particle dots cleanly above the joining lines
+      notesCtx.beginPath();
+      for (let i = 0; i < morphDots.length; i += 1) {
+        const d = morphDots[i];
         notesCtx.moveTo(d.x + d.r, d.y);
         notesCtx.arc(d.x, d.y, d.r, 0, Math.PI * 2);
       }
-      notesCtx.fillStyle = `rgba(246, 242, 234, ${(0.86 * morphFade).toFixed(3)})`;
+      notesCtx.fillStyle = `rgba(246, 242, 234, ${(0.88 * morphFade).toFixed(3)})`;
       notesCtx.fill();
     }
 
-    // Stage C: organic dot-matrix words with staggered arrival, breathing & smooth active glow
+    // Stage C: true uniform halftone dot-matrix words (plan / craft  ship) with smooth active glow
     if (isReduced || m > 0.58) {
       const yShift = isReduced ? 0 : lerp(nH * 0.14, 0, smoothstep(clamp01((m - 0.68) / 0.3)));
       const fullySettled = isReduced || m >= 0.97;
@@ -961,7 +1064,7 @@
         if (baseAlpha < 0.01) continue;
 
         const c = wordCenters[w];
-        const s = isReduced ? 1 : lerp(1, 1.1, activeAmt);
+        const s = isReduced ? 1 : lerp(1, 1.08, activeAmt);
         const glowBlur = isReduced ? 0 : 10 * activeAmt;
 
         notesCtx.save();
@@ -970,35 +1073,29 @@
         notesCtx.translate(-c.x, -c.y);
 
         if (glowBlur > 0.15) {
-          notesCtx.shadowColor = `rgba(246, 242, 234, ${(0.75 * activeAmt).toFixed(3)})`;
+          notesCtx.shadowColor = `rgba(246, 242, 234, ${(0.78 * activeAmt).toFixed(3)})`;
           notesCtx.shadowBlur = glowBlur;
         }
 
         if (fullySettled) {
-          // Fast single batched path per word once all dots have settled (60-120fps)
+          // Crisp single batched fill on the exact uniform halftone grid
           notesCtx.fillStyle = `rgba(246, 242, 234, ${baseAlpha.toFixed(3)})`;
           notesCtx.beginPath();
           for (let i = 0; i < dots.length; i += 1) {
             const d = dots[i];
-            const bx = isReduced ? 0 : Math.sin(timeSec * d.freq + d.phaseX) * 0.8;
-            const by = isReduced ? 0 : Math.cos(timeSec * d.freq * 0.85 + d.phaseY) * 0.8;
-            const dx = d.x + bx;
-            const dy = d.y + by;
-            notesCtx.moveTo(dx + d.r, dy);
-            notesCtx.arc(dx, dy, d.r, 0, Math.PI * 2);
+            notesCtx.moveTo(d.x + d.r, d.y);
+            notesCtx.arc(d.x, d.y, d.r, 0, Math.PI * 2);
           }
           notesCtx.fill();
         } else {
-          // Staggered organic arrival grouped into 4 alpha buckets (smooth + lightweight)
+          // Staggered arrival gliding smoothly into the exact halftone grid positions
           const buckets = [[], [], [], []];
           for (let i = 0; i < dots.length; i += 1) {
             const d = dots[i];
             const arriveT = smoothstep(clamp01((m - (0.6 + d.delay)) / 0.19));
             if (arriveT <= 0.01) continue;
-            const bx = Math.sin(timeSec * d.freq + d.phaseX) * 0.8 * arriveT;
-            const by = Math.cos(timeSec * d.freq * 0.85 + d.phaseY) * 0.8 * arriveT;
-            const dx = lerp(d.sx, d.x, arriveT) + bx;
-            const dy = lerp(d.sy, d.y, arriveT) + by;
+            const dx = lerp(d.sx, d.x, arriveT);
+            const dy = lerp(d.sy, d.y, arriveT);
             const bucketIdx = Math.min(3, Math.floor(arriveT * 4));
             buckets[bucketIdx].push(dx, dy, d.r);
           }

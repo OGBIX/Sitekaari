@@ -124,14 +124,14 @@ a { color: inherit; }
 
 .cloud {
   position: absolute;
+  top: 0;
+  left: 0;
   pointer-events: none;
   will-change: transform;
   transform: translate3d(0, 0, 0);
 }
 
 .cloud--far {
-  top: clamp(2%, 4svh, 6%);
-  left: -18%;
   width: clamp(19rem, 68vw, 44rem);
   height: clamp(6.5rem, 16svh, 11rem);
   opacity: 0.34;
@@ -142,8 +142,6 @@ a { color: inherit; }
 }
 
 .cloud--mid-a {
-  top: clamp(14%, 19svh, 24%);
-  right: -20%;
   width: clamp(18rem, 64vw, 42rem);
   height: clamp(7.5rem, 18svh, 12.5rem);
   opacity: 0.44;
@@ -155,8 +153,6 @@ a { color: inherit; }
 }
 
 .cloud--mid-b {
-  top: clamp(46%, 54svh, 60%);
-  left: -14%;
   width: clamp(22rem, 84vw, 56rem);
   height: clamp(8.5rem, 21svh, 14rem);
   opacity: 0.36;
@@ -167,8 +163,6 @@ a { color: inherit; }
 }
 
 .cloud--near {
-  top: clamp(28%, 34svh, 40%);
-  left: -26%;
   width: clamp(16rem, 56vw, 36rem);
   height: clamp(6rem, 15svh, 10rem);
   opacity: 0.48;
