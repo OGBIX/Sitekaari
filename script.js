@@ -48,15 +48,25 @@
   const birdEls = Array.from(document.querySelectorAll('#sky-birds .bird'));
   const heroDots = document.getElementById('hero-dots');
   const scrollCueWrap = document.getElementById('scroll-cue-wrap');
+  const paperLayers = document.getElementById('paper-layers');
   const sheetGrid = document.querySelector('.paper-sheet--grid');
   const sheetCream = document.querySelector('.paper-sheet--cream');
   const sheetFolio = document.querySelector('.paper-sheet--folio');
   const sheetAccent = document.querySelector('.paper-sheet--accent');
+  const workCards = Array.from(document.querySelectorAll('.work-card[data-project-index]'));
 
   let activeLink = null;
   let lastDotX = 0;
   let lastViewportWidth = window.innerWidth;
   let activeWordIndex = -1;
+  let forceWorkVisible = window.location.hash === '#work';
+  let workJumpUntil = 0;
+
+  function clearCardInline(card) {
+    card.classList.remove('is-entering');
+    card.style.transform = '';
+    card.style.opacity = '';
+  }
 
   function setActiveWord(idx) {
     if (activeWordIndex === idx) return;
@@ -109,6 +119,11 @@
   navLinks.forEach((link) => {
     link.addEventListener('click', () => {
       setActiveLink(link);
+      if (link === workLink) {
+        forceWorkVisible = true;
+        workJumpUntil = performance.now() + 1400;
+        workCards.forEach(clearCardInline);
+      }
     });
   });
 
@@ -254,7 +269,41 @@
     if (skyClouds) skyClouds.style.opacity = cloudsOpacity.toFixed(4);
     if (skyBirds) skyBirds.style.opacity = birdsOpacity.toFixed(4);
 
-    // Section-anchored Hero exit & Dawn -> Daylight sky (stable at any page length)
+    // Continuous 3-stage paper handoff: Hero -> About (tucked depth) -> Work (cards emerge)
+    const sheetSpecs = [
+      {
+        el: sheetGrid,
+        r0: -6,
+        aboutX: -22, aboutY: 5, aboutR: -9, aboutOp: 0.2, parallaxY: -18,
+        gatherX: -4, gatherY: -30, gatherR: -2.5,
+      },
+      {
+        el: sheetCream,
+        r0: 2.8,
+        aboutX: -26, aboutY: 11, aboutR: -3.2, aboutOp: 0.18, parallaxY: -12,
+        gatherX: -12, gatherY: -38, gatherR: -1.4,
+      },
+      {
+        el: sheetFolio,
+        r0: -2.5,
+        aboutX: 24, aboutY: 12, aboutR: 2.2, aboutOp: 0.16, parallaxY: -22,
+        gatherX: -6, gatherY: -34, gatherR: -0.6,
+      },
+      {
+        el: sheetAccent,
+        r0: 7.5,
+        aboutX: 20, aboutY: 5, aboutR: 10.5, aboutOp: 0.22, parallaxY: -16,
+        gatherX: 4, gatherY: -28, gatherR: 2.2,
+      },
+    ];
+
+    const cardSpecs = [
+      { enterX: -26, enterXDesk: -40, enterY: 34, enterR: -4.2, targetR: -0.8 },  // 01 paper <- cream
+      { enterX: -30, enterXDesk: -48, enterY: 40, enterR: -6.8, targetR: 1.15 },  // 02 grid  <- grid
+      { enterX: 26,  enterXDesk: 40,  enterY: 36, enterR: 4.4,  targetR: -1.4 },  // 03 bright <- folio
+      { enterX: 30,  enterXDesk: 48,  enterY: 42, enterR: 7.2,  targetR: 0.9 },   // 04 accent <- accent
+    ];
+
     if (heroSection && prefersMotion.matches) {
       const heroH = Math.max(1, heroSection.offsetHeight);
       const hp = clamp01(sy / heroH);
@@ -264,38 +313,100 @@
         if (skyAbout) skyAbout.style.opacity = skyP.toFixed(4);
       }
 
-      const fan = (end) => clamp01(hp / end);
-      const flOuter = fan(0.58);
-      const flInner = fan(0.54);
-      const frInner = fan(0.54);
-      const frOuter = fan(0.58);
-      const dotP = fan(0.6);
-      const cueP = fan(0.28);
+      const dotP = clamp01(hp / 0.6);
+      const cueP = clamp01(hp / 0.28);
 
       if (heroDots) {
         heroDots.style.transform = `translate3d(${-14 * dotP}px, ${-42 * dotP}px, 0) scale(${1 - 0.14 * dotP})`;
         heroDots.style.opacity = (1 - dotP).toFixed(4);
       }
-      if (sheetGrid) {
-        sheetGrid.style.transform = `translate3d(${-44 * flOuter}%, ${14 * flOuter}%, 0) rotate(${-6 - 10 * flOuter}deg)`;
-        sheetGrid.style.opacity = (1 - flOuter).toFixed(4);
-      }
-      if (sheetCream) {
-        sheetCream.style.transform = `translate3d(${-28 * flInner}%, ${18 * flInner}%, 0) rotate(${2.8 - 8.8 * flInner}deg)`;
-        sheetCream.style.opacity = (1 - flInner).toFixed(4);
-      }
-      if (sheetFolio) {
-        sheetFolio.style.transform = `translate3d(${28 * frInner}%, ${18 * frInner}%, 0) rotate(${-2.5 + 8.5 * frInner}deg)`;
-        sheetFolio.style.opacity = (1 - frInner).toFixed(4);
-      }
-      if (sheetAccent) {
-        sheetAccent.style.transform = `translate3d(${44 * frOuter}%, ${14 * frOuter}%, 0) rotate(${7.5 + 10.5 * frOuter}deg)`;
-        sheetAccent.style.opacity = (1 - frOuter).toFixed(4);
-      }
       if (scrollCueWrap) {
         scrollCueWrap.style.opacity = (1 - cueP).toFixed(4);
         scrollCueWrap.style.transform = `translate3d(0, ${10 * cueP}px, 0)`;
       }
+
+      const workRect = workSection ? workSection.getBoundingClientRect() : null;
+      if (workRect && workRect.top > vh * 0.92 && performance.now() > workJumpUntil) {
+        forceWorkVisible = false;
+      }
+
+      const tuckP = smoothstep(clamp01(hp / 0.72));
+      const aboutParallax = clamp01((sy - heroH * 0.35) / Math.max(1, heroH));
+      const workEnterP = workRect ? clamp01((vh * 0.96 - workRect.top) / (vh * 0.88)) : 0;
+      const gatherP = smoothstep(clamp01(workEnterP / 0.72));
+      const sheetOutP = smoothstep(clamp01((workEnterP - 0.44) / 0.46));
+      const pastWork = workRect ? workRect.bottom < vh * 0.32 : false;
+      const hideSheets =
+        contactExitingTwilight ||
+        pastWork ||
+        workEnterP >= 0.96 ||
+        (forceWorkVisible && workRect && workRect.top < vh * 0.55);
+
+      if (paperLayers) {
+        paperLayers.style.visibility = hideSheets ? 'hidden' : '';
+        paperLayers.style.opacity = hideSheets ? '0' : '1';
+      }
+
+      if (!hideSheets) {
+        sheetSpecs.forEach((s) => {
+          if (!s.el) return;
+          const xHeroToAbout = lerp(0, s.aboutX, tuckP);
+          const yHeroToAbout = lerp(0, s.aboutY, tuckP);
+          const rHeroToAbout = lerp(s.r0, s.aboutR, tuckP);
+          const sHeroToAbout = lerp(1, 0.84, tuckP);
+          const opHeroToAbout = lerp(1, s.aboutOp, tuckP);
+
+          const x = lerp(xHeroToAbout, s.gatherX, gatherP);
+          const y = lerp(yHeroToAbout, s.gatherY, gatherP);
+          const pyPx = s.parallaxY * aboutParallax * tuckP * (1 - gatherP);
+          const r = lerp(rHeroToAbout, s.gatherR, gatherP);
+          const sc = lerp(sHeroToAbout, 0.96, gatherP);
+
+          // Lift opacity slightly as sheets gather toward Work, then crossfade cleanly out
+          const gatherLift = Math.sin(clamp01(workEnterP / 0.65) * Math.PI) * 0.14;
+          const op = clamp01((opHeroToAbout + gatherLift * tuckP) * (1 - sheetOutP));
+
+          s.el.style.transform = `translate3d(${x.toFixed(2)}%, calc(${y.toFixed(2)}% + ${pyPx.toFixed(1)}px), 0) rotate(${r.toFixed(2)}deg) scale(${sc.toFixed(3)})`;
+          s.el.style.opacity = op.toFixed(4);
+        });
+      }
+
+      // Crossfade the 4 Work cards in from matching staggered sheet offsets/tilts
+      const isWide = window.innerWidth >= 560;
+      workCards.forEach((card, idx) => {
+        const spec = cardSpecs[idx] || cardSpecs[0];
+        const rect = card.getBoundingClientRect();
+        if (forceWorkVisible || pastWork || rect.top < vh * 0.62) {
+          clearCardInline(card);
+          return;
+        }
+        const rawP = clamp01((vh * 1.04 - rect.top) / (vh * 0.44));
+        const p = smoothstep(rawP);
+        if (p >= 0.995) {
+          clearCardInline(card);
+          return;
+        }
+        card.classList.add('is-entering');
+        const startX = isWide ? spec.enterXDesk : spec.enterX;
+        const tx = lerp(startX, 0, p);
+        const ty = lerp(spec.enterY, 0, p);
+        const rot = lerp(spec.enterR, spec.targetR, p);
+        const sc = lerp(0.94, 1, p);
+        const op = lerp(0.08, 1, clamp01(p * 1.15));
+        card.style.transform = `translate3d(${tx.toFixed(1)}px, ${ty.toFixed(1)}px, 0) rotate(${rot.toFixed(2)}deg) scale(${sc.toFixed(3)})`;
+        card.style.opacity = op.toFixed(4);
+      });
+    } else if (!prefersMotion.matches) {
+      if (paperLayers) {
+        paperLayers.style.visibility = '';
+        paperLayers.style.opacity = '';
+      }
+      sheetSpecs.forEach((s) => {
+        if (!s.el) return;
+        s.el.style.transform = '';
+        s.el.style.opacity = '';
+      });
+      workCards.forEach(clearCardInline);
     }
 
     // Update #notes morph stage progress & active note word (plan / craft / ship)

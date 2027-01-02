@@ -1498,12 +1498,23 @@ main {
 @media (prefers-reduced-motion: no-preference) {
   html { scroll-behavior: smooth; }
 
+  /* Keep the 4 specimen sheets fixed behind About/Work content for continuous handoff */
+  .paper-layers {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 1;
+  }
+
   .top-nav__dot {
     transition: transform 460ms var(--ease-spring-dot), opacity 200ms var(--ease-soft), background-color 320ms var(--ease-soft);
   }
 
   .work-card {
+    will-change: transform, opacity;
     transition: transform 440ms var(--ease-spring-card), box-shadow 320ms var(--ease-editorial);
+  }
+  .work-card.is-entering {
+    transition: box-shadow 320ms var(--ease-editorial);
   }
   .work-card:hover {
     transform: translate3d(0, -6px, 0) rotate(0deg) scale(1.012);
