@@ -370,48 +370,48 @@
       title: 'Sitekaari',
       status: 'In progress',
       active: true,
-      summary: 'This studio site: scroll-driven atmosphere, plain HTML/CSS/JS, mobile-first craft.',
+      summary: 'This very page—a morning-to-twilight scroll study set in Fraunces, DM Sans, and hand-tuned CSS.',
       detail:
-        'Built step by step without frameworks to practice readable typography, calm spacing, scroll-driven atmospheric shifts, and accessible progressive enhancement.',
-      goal: 'Create a calm, fast practice studio site that reads effortlessly on narrow phones before scaling up.',
-      stack: 'Plain HTML5, CSS3, vanilla JavaScript, Google Fonts (Fraunces + DM Sans)',
-      note: 'All four sections (About, Work, Notes, Contact) are now live; new demos will be added over time.',
+        'Built one section at a time without frameworks to practice readable type, unhurried spacing, natural sky transitions, and plain progressive enhancement.',
+      goal: 'Make a small studio page that reads comfortably on a phone before stretching out to wider screens.',
+      stack: 'Plain HTML5, CSS3, vanilla JavaScript, Google Fonts (Fraunces, DM Sans, IBM Plex Mono)',
+      note: 'All four sections (About, Work, Notes, Contact) are live; the three mock demos below are next.',
     },
     {
       index: '02 / 04',
       title: 'Local Restaurant Demo',
       status: 'Coming soon',
       active: false,
-      summary: 'Planned showcase site: menu clarity, hours, and mobile table-booking flow.',
+      summary: 'A demo for a neighborhood eatery: a menu you can scan with one thumb, clear hours, and simple booking.',
       detail:
-        'An upcoming practice demo designed around the essentials diners actually look up on a phone—menu scanning, opening times, location details, and a clear booking path.',
-      goal: 'Explore scannable menu hierarchy and quick thumb-friendly actions without cluttered popups.',
+        'Built around the three things hungry visitors actually look up on a phone—what is on the menu, whether the kitchen is open, and how to grab a table without wrestling popups.',
+      goal: 'Keep menu hierarchy scannable and every key action easy to reach with one hand.',
       stack: 'Planned: plain HTML, CSS, minimal JavaScript',
-      note: 'Practice concept only — no live URL or real restaurant client attached.',
+      note: 'Practice concept only — no real restaurant or live booking URL attached.',
     },
     {
       index: '03 / 04',
       title: 'Neighborhood Clinic Demo',
       status: 'Coming soon',
       active: false,
-      summary: 'Planned showcase site: calm layout, services, and appointment info.',
+      summary: 'A quiet clinic demo built around plain-language services, clear visit info, and zero clutter.',
       detail:
-        'An upcoming practice concept focused on reassuring clarity: clear service summaries, plain-language visiting info, and high-contrast contact details for anxious or busy visitors.',
-      goal: 'Practice trustworthy editorial pacing, generous line height, and accessible contrast.',
+        'A practice layout focused on calm reassurance: readable service notes, honest visiting hours, and high-contrast phone numbers for people in a hurry.',
+      goal: 'Practice steady editorial pacing, generous line height, and effortless contrast.',
       stack: 'Planned: plain HTML, CSS, minimal JavaScript',
-      note: 'Practice concept only — no live URL or real clinic client attached.',
+      note: 'Practice concept only — no real clinic or live URL attached.',
     },
     {
       index: '04 / 04',
       title: 'Independent Shop Demo',
       status: 'Coming soon',
       active: false,
-      summary: 'Planned showcase site: simple product showcase built for fast phone browsing.',
+      summary: 'A lightweight catalog study for a small maker—honest descriptions and fast browsing on slow data.',
       detail:
-        'An upcoming practice demo exploring a lightweight catalog layout for small makers—clean product framing, honest descriptions, and crisp mobile browsing without heavy storefront bloat.',
-      goal: 'Balance warm visual character with fast-loading, uncomplicated navigation.',
+        'An upcoming practice build exploring a stripped-back catalog for handmade goods: clean framing, grounded notes on each item, and zero storefront bloat.',
+      goal: 'Pair warm visual character with simple, fast-loading pages.',
       stack: 'Planned: plain HTML, CSS, minimal JavaScript',
-      note: 'Practice concept only — no live URL or real shop client attached.',
+      note: 'Practice concept only — no real shop or live URL attached.',
     },
   ];
 
@@ -607,19 +607,19 @@
   }
 
   const CLOUD_CONFIG = [
-    { startX: -0.06, baseY: 0.05, driftSpeed: 4.2, scrollX: -0.055, scrollY: -0.032 },  // far
-    { startX: 0.34,  baseY: 0.18, driftSpeed: 6.4, scrollX: -0.095, scrollY: -0.052 },  // mid-a
-    { startX: 0.02,  baseY: 0.49, driftSpeed: 8.1, scrollX: -0.135, scrollY: -0.075 },  // mid-b
-    { startX: 0.50,  baseY: 0.31, driftSpeed: 10.0, scrollX: -0.185, scrollY: -0.105 }, // near
+    { startX: -0.06, baseY: 0.05, driftSpeed: 4.1, scrollX: -0.055, scrollY: -0.032, breathAmp: 5, surgeAmp: 7, scaleAmp: 0.025, f1: 0.13, f2: 0.21, phase: 0.4 },  // far
+    { startX: 0.34,  baseY: 0.18, driftSpeed: 6.3, scrollX: -0.095, scrollY: -0.052, breathAmp: 7, surgeAmp: 10, scaleAmp: 0.032, f1: 0.17, f2: 0.29, phase: 2.1 }, // mid-a
+    { startX: 0.02,  baseY: 0.49, driftSpeed: 8.2, scrollX: -0.135, scrollY: -0.075, breathAmp: 8, surgeAmp: 12, scaleAmp: 0.028, f1: 0.11, f2: 0.19, phase: 3.7 }, // mid-b
+    { startX: 0.50,  baseY: 0.31, driftSpeed: 9.8, scrollX: -0.185, scrollY: -0.105, breathAmp: 6, surgeAmp: 9, scaleAmp: 0.038, f1: 0.19, f2: 0.31, phase: 1.2 },  // near
   ];
   const cloudDrifts = CLOUD_CONFIG.map(() => 0);
   let smoothScrollY = 0;
 
   const BIRD_CONFIG = [
-    { speedX: 1.0, riseY: 22 },   // lead bird
-    { speedX: 0.94, riseY: 18 },
-    { speedX: 0.98, riseY: 24 },
-    { speedX: 0.89, riseY: 16 },  // farthest trailing bird
+    { speedX: 1.03, riseY: 22, swayAmp: 2.8, swayFreq: 0.27, scaleBase: 1.04, scaleAmp: 0.04, phase: 0.2 }, // lead
+    { speedX: 0.91, riseY: 17, swayAmp: 3.4, swayFreq: 0.19, scaleBase: 0.95, scaleAmp: 0.03, phase: 2.4 },
+    { speedX: 0.97, riseY: 25, swayAmp: 2.4, swayFreq: 0.33, scaleBase: 1.0,  scaleAmp: 0.035, phase: 4.1 },
+    { speedX: 0.85, riseY: 15, swayAmp: 3.1, swayFreq: 0.23, scaleBase: 0.92, scaleAmp: 0.03, phase: 1.5 }, // farthest
   ];
 
   function updateSkyAtmosphere(dt) {
@@ -637,7 +637,10 @@
         const py = cfg.baseY * viewH;
         cloudEls[i].style.transform = `translate3d(${px.toFixed(1)}px, ${py.toFixed(1)}px, 0)`;
       }
-      birdEls.forEach((el) => { el.style.transform = 'translate3d(0, 0, 0)'; });
+      birdEls.forEach((el, i) => {
+        const b = BIRD_CONFIG[i] || BIRD_CONFIG[0];
+        el.style.transform = `translate3d(0, 0, 0) scale(${b.scaleBase.toFixed(2)})`;
+      });
       return;
     }
 
@@ -645,8 +648,8 @@
     const targetSY = window.scrollY;
     if (dt > 0) {
       atmoTime += stepDt;
-      const cloudAlpha = 1 - Math.exp(-7.0 * stepDt);
-      const birdAlpha = 1 - Math.exp(-5.0 * stepDt);
+      const cloudAlpha = 1 - Math.exp(-6.2 * stepDt);
+      const birdAlpha = 1 - Math.exp(-4.6 * stepDt);
       smoothScrollY = lerp(smoothScrollY, targetSY, cloudAlpha);
       smoothCloudProgress = lerp(smoothCloudProgress, targetCloudProgress, cloudAlpha);
       smoothDayProgress = lerp(smoothDayProgress, targetDayProgress, birdAlpha);
@@ -660,29 +663,40 @@
       const el = cloudEls[i];
       const cfg = CLOUD_CONFIG[i] || CLOUD_CONFIG[0];
       if (dt > 0) {
-        cloudDrifts[i] -= cfg.driftSpeed * stepDt;
+        // Uneven breathing pace modulates horizontal drift gently
+        const pace = 1 + 0.18 * Math.sin(atmoTime * cfg.f2 + cfg.phase);
+        cloudDrifts[i] -= cfg.driftSpeed * pace * stepDt;
       }
       const cw = el.offsetWidth || viewW * 0.65;
       const ch = el.offsetHeight || viewH * 0.16;
       const xSpan = viewW + cw + 100;
       const ySpan = viewH * 0.88 + ch;
 
-      const rawX = cfg.startX * viewW + cloudDrifts[i] + smoothScrollY * cfg.scrollX;
+      // Dual incommensurate harmonics create soft non-mechanical breathing
+      const surgeX = Math.sin(atmoTime * cfg.f1 + cfg.phase) * cfg.surgeAmp;
+      const breathY =
+        Math.sin(atmoTime * cfg.f1 * 1.15 + cfg.phase) * cfg.breathAmp +
+        Math.cos(atmoTime * cfg.f2 * 0.72 + cfg.phase * 1.7) * (cfg.breathAmp * 0.45);
+      const breathScale = 1 + Math.sin(atmoTime * cfg.f2 * 0.6 + cfg.phase) * cfg.scaleAmp;
+
+      const rawX = cfg.startX * viewW + cloudDrifts[i] + surgeX + smoothScrollY * cfg.scrollX;
       const px = ((((rawX + cw + 50) % xSpan) + xSpan) % xSpan) - cw - 50;
 
-      const rawY = cfg.baseY * viewH + smoothScrollY * cfg.scrollY;
+      const rawY = cfg.baseY * viewH + breathY + smoothScrollY * cfg.scrollY;
       const py = ((((rawY + ch * 0.55) % ySpan) + ySpan) % ySpan) - ch * 0.55;
 
-      el.style.transform = `translate3d(${px.toFixed(2)}px, ${py.toFixed(2)}px, 0)`;
+      el.style.transform = `translate3d(${px.toFixed(2)}px, ${py.toFixed(2)}px, 0) scale(${breathScale.toFixed(4)})`;
     }
 
     const glideSpan = Math.max(180, Math.min(viewW, 640) * 0.44);
     for (let i = 0; i < birdEls.length; i += 1) {
       const b = BIRD_CONFIG[i] || BIRD_CONFIG[0];
-      // Nearly horizontal, very slight upward drift across upper sky
+      // Nearly horizontal, slight upward climb + gentle thermal sway & distance scale
+      const swayY = Math.sin(atmoTime * b.swayFreq + b.phase) * b.swayAmp;
+      const driftScale = b.scaleBase + Math.sin(atmoTime * b.swayFreq * 0.7 + b.phase) * b.scaleAmp;
       const bx = -smoothDayProgress * glideSpan * b.speedX;
-      const by = -smoothDayProgress * b.riseY;
-      birdEls[i].style.transform = `translate3d(${bx.toFixed(2)}px, ${by.toFixed(2)}px, 0)`;
+      const by = -smoothDayProgress * b.riseY + swayY;
+      birdEls[i].style.transform = `translate3d(${bx.toFixed(2)}px, ${by.toFixed(2)}px, 0) scale(${driftScale.toFixed(3)})`;
     }
   }
 
